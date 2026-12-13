@@ -12,7 +12,7 @@ test('uygulama kimliği verilmediğinde Discord üzerinden alınıp komut kayded
   await deployCommands({ token: 'test-token' }, rest);
   assert.equal(calls[0][1], Routes.currentApplication());
   assert.equal(calls[1][1], Routes.applicationCommands('123'));
-  assert.equal(calls[1][2].body[0].name, 'duyuru');
+  assert.deepEqual(calls[1][2].body.map(command => command.name), ['duyuru', 'destek-paneli']);
 });
 
 test('verilen uygulama ve sunucu kimlikleri kullanılarak sunucuya kayıt yapılır', async () => {

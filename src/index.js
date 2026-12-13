@@ -1,6 +1,7 @@
 require('dotenv').config({ quiet: true });
 const { Client, Events, GatewayIntentBits, MessageFlags } = require('discord.js');
 const duyuru = require('./duyuru');
+const ticket = require('./ticket');
 
 if (!process.env.DISCORD_TOKEN) {
   console.error('DISCORD_TOKEN belirtilmedi. .env dosyasını kontrol edin.');
@@ -14,9 +15,15 @@ client.once(Events.ClientReady, readyClient => {
 });
 
 client.on(Events.InteractionCreate, async interaction => {
-  if (!interaction.isChatInputCommand() || interaction.commandName !== duyuru.data.name) return;
   try {
-    await duyuru.execute(interaction);
+    if (interaction.isChatInputCommand()) {
+      if (interaction.commandName === duyuru.data.name) await duyuru.execute(interaction);
+      else if (interaction.commandName === ticket.data.name) await ticket.execute(interaction);
+    } else if (interaction.isStringSelectMenu() && interaction.customId.startsWith(ticket.PANEL_PREFIX)) {
+      await ticket.open(interaction);
+    } else if (interaction.isButton() && interaction.customId === ticket.CLOSE_ID) {
+      await ticket.close(interaction);
+    }
   } catch (error) {
     console.error('Komut işlenemedi:', error);
     const response = { content: 'Komut işlenirken bir hata oluştu.', flags: MessageFlags.Ephemeral };

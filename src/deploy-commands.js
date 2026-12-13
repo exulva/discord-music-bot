@@ -1,6 +1,7 @@
 require('dotenv').config({ quiet: true });
 const { REST, Routes } = require('discord.js');
-const { data } = require('./duyuru');
+const duyuru = require('./duyuru');
+const ticket = require('./ticket');
 
 async function deployCommands({ token, clientId, guildId }, rest) {
   if (!token) throw new Error('DISCORD_TOKEN ortam değişkeninde veya .env dosyasında belirtilmelidir.');
@@ -11,8 +12,8 @@ async function deployCommands({ token, clientId, guildId }, rest) {
   const route = guildId
     ? Routes.applicationGuildCommands(applicationId, guildId)
     : Routes.applicationCommands(applicationId);
-  await api.put(route, { body: [data.toJSON()] });
-  console.log(guildId ? 'Komut sunucuya kaydedildi.' : 'Komut global olarak kaydedildi. Görünmesi biraz zaman alabilir.');
+  await api.put(route, { body: [duyuru.data.toJSON(), ticket.data.toJSON()] });
+  console.log(guildId ? 'Komutlar sunucuya kaydedildi.' : 'Komutlar global olarak kaydedildi. Görünmeleri biraz zaman alabilir.');
 }
 
 if (require.main === module) {

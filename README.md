@@ -93,9 +93,25 @@ Discloud'un ücretsiz planı bot barındırmayı destekler; bellek ve otomatik y
 
 Tokeni artık göremiyorsanız Discord Developer Portal'da sıfırlayıp yenisini kullanabilirsiniz; sıfırlama eski tokeni geçersiz kılar. Ücretsiz planda otomatik yeniden başlatma bulunmaz.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7971ed5a8eb90b6837fd8d14806095dd64c02869074be659c6bfbcbd412882be -->
+
+## Lux Technologies destek sistemi
+
+Sunucu yöneticisi, panelin görünmesini istediği kanalda /destek-paneli komutunu çalıştırır. Zorunlu yetkili seçeneği talepleri görecek rolü, isteğe bağlı kategori seçeneği ise talep kanallarının açılacağı Discord kategorisini belirler.
+
+Botun hedef kategoride Kanalları Yönet, Rolleri Yönet, Kanalı Görüntüle, Mesaj Gönder ve Mesaj Geçmişini Oku yetkileri gerekir. Herkes rolü yetkili rolü olarak seçilemez. Talep kanalı yalnızca talep sahibi, seçilen yetkili rolü ve bot için açılır; Discord yöneticileri kanal izinlerini aşabilir.
+
+Panel, sunucudaki baslik_destek, ticket_soru ve ticket_simgesi adlı özel emojileri kullanır. Bulunamayan emojiler için geçici simgeler kullanılır ve komutu kullanan yöneticiye bilgi verilir. Panelde web sitesi bağlantısı yoktur.
+
+Kullanıcı menüden kategori seçtiğinde bir talep açılır. Kullanıcının aynı anda bir açık talebi olabilir. Talep sahibi veya yetkili, kanal içindeki Talebi Kapat düğmesiyle talebi kapatabilir. Kapalı kanal ve geçmişi yetkililer için saklanır.
+
 ## Test
 
 npm test
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
