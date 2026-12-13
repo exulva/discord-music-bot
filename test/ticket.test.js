@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { Collection, ChannelType, EmbedBuilder, MessageFlags, PermissionFlagsBits, PermissionsBitField } = require('discord.js');
+const { Collection, ChannelType, ComponentType, EmbedBuilder, MessageFlags, OverwriteType, PermissionFlagsBits, PermissionsBitField } = require('discord.js');
 const ticket = require('../src/ticket');
 
 const guildId = '111111111111111111';
@@ -142,7 +142,7 @@ test('seçilen kategori kısmi veri olsa da sunucudan alınarak kontrol edilir',
   assert.equal(f.sent.length, 1);
 });
 
-test('talep özel izinlerle açılır, açıklamayı embedde gösterir ve yetkiliyi etiketler', async () => {
+test('talep özel izinlerle açılır, kategori kartını gösterir ve yetkiliyi etiketler', async () => {
   const f = fixture();
   await ticket.submit(f.interaction);
   assert.equal(f.created.length, 1);
@@ -153,12 +153,27 @@ test('talep özel izinlerle açılır, açıklamayı embedde gösterir ve yetkil
   assert.deepEqual(options.permissionOverwrites[0], { id: guildId, deny: [PermissionFlagsBits.ViewChannel] });
   assert.deepEqual(options.permissionOverwrites.slice(1).map(item => item.id), [userId, roleId, botId]);
   assert.deepEqual(f.sent[0].allowedMentions, { parse: [], users: [userId], roles: [roleId] });
-  assert.equal(f.sent[0].content, `<@${userId}> <@&${roleId}>`);
-  assert.equal(f.sent[0].embeds[0].toJSON().description, 'Sorunumu anlatıyorum');
-  assert.deepEqual(f.sent[0].embeds[0].toJSON().fields[1], { name: 'Üstlenen', value: 'Henüz üstlenilmedi' });
+  assert.equal(f.sent[0].flags, MessageFlags.IsComponentsV2);
+  const card = f.sent[0].components[0].toJSON();
+  assert.match(card.components[0].content, /💡 Öneri \/ Talep/);
+  assert.match(card.components[1].content, new RegExp(`<@${userId}>.*<t:\\d+:F>[\\s\\S]*<@&${roleId}>`));
+  assert.equal(card.components[4].content, '• Sorun: Sorunumu anlatıyorum');
+  assert.equal(card.components[5].content, '• Destek Durumu: Henüz üstlenilmedi');
+  assert.equal(card.components[7].content, 'Eklenen kullanıcı yok.');
+  assert.deepEqual(card.components[8].components.map(button => button.custom_id), [ticket.CLOSE_ID, ticket.MEMBERS_ID]);
+  assert.doesNotMatch(JSON.stringify(card), /Kanıtlar/);
   assert.equal(f.channel.topic, `lux-ticket:v1:open:${userId}:${roleId}:${starterId}`);
-  assert.equal(f.sent[0].components[0].toJSON().components[0].custom_id, ticket.CLOSE_ID);
   assert.match(f.replies[1], /oluşturuldu/);
+});
+
+test('öneri ve diğer talepler başlıkta ilgili sunucu emojisini kullanır', async () => {
+  for (const [selection, name, emojiId] of [['oneri', 'ticket_simgesi', '777777777777777773'], ['diger', 'ticket_soru', '777777777777777772']]) {
+    const f = fixture();
+    f.interaction.customId = `${ticket.MODAL_PREFIX}${roleId}:${categoryId}:${selection}`;
+    f.guild.emojis.fetch = async () => new Collection([[emojiId, { id: emojiId, name, animated: false, available: true }]]);
+    await ticket.submit(f.interaction);
+    assert.match(f.sent[0].components[0].toJSON().components[0].content, new RegExp(`<:${name}:${emojiId}>`));
+  }
 });
 
 test('açık bir talebi olan kullanıcıya ikinci kanal açılmaz', async () => {
@@ -277,11 +292,156 @@ function claimFixture({ legacy = false, claimedBy, starterAuthor = botId } = {})
   const channel = {
     id: channelId,
     topic: `lux-ticket:v1:open:${userId}:${roleId}${legacy ? '' : `:${starterId}`}`,
-    messages: { fetch: async query => typeof query === 'string' ? starter : new Collection([[starterId, starter]]) },
+    messages: { fetch: async query => typeof query === 'string' || query.message ? starter : new Collection([[starterId, starter]]) },
   };
   const message = { guild: { id: guildId }, channel, client: { user: { id: botId } }, author: { id: '888888888888888888', bot: false } };
   return { message, channel, starter, edits };
 }
+
+function v2Fixture({ actorId = userId, actorStaff = false, targetStaff = false } = {}) {
+  const f = claimFixture();
+  const raw = {
+    type: ComponentType.Container,
+    accent_color: 0x3b82f6,
+    components: [
+      { type: ComponentType.TextDisplay, content: '# 💡 Öneri / Talep' },
+      { type: ComponentType.TextDisplay, content: `> <@${userId}> ve <@&${roleId}>` },
+      { type: ComponentType.TextDisplay, content: '• Destek Durumu: Henüz üstlenilmedi' },
+      { type: ComponentType.TextDisplay, content: '## İlgili Kullanıcılar' },
+      { type: ComponentType.TextDisplay, content: 'Eklenen kullanıcı yok.' },
+      { type: ComponentType.ActionRow, components: [{ type: ComponentType.Button, custom_id: ticket.CLOSE_ID }, { type: ComponentType.Button, custom_id: ticket.MEMBERS_ID }] },
+    ],
+  };
+  f.starter.embeds = [];
+  f.starter.components = [raw];
+  f.starter.edit = async payload => { f.edits.push(payload); f.starter.components = payload.components; };
+  const targetId = '888888888888888886';
+  const cache = new Collection();
+  const permissionEdits = [];
+  const overwrite = (id, allowed) => ({ id, type: OverwriteType.Member, allow: new PermissionsBitField(allowed ? PermissionFlagsBits.ViewChannel : 0n), deny: new PermissionsBitField(allowed ? 0n : PermissionFlagsBits.ViewChannel) });
+  f.channel.permissionOverwrites = {
+    cache,
+    edit: async (id, permissions) => { permissionEdits.push([id, permissions]); cache.set(id, overwrite(id, permissions.ViewChannel)); },
+  };
+  const actor = { roles: { cache: new Map(actorStaff ? [[roleId, {}]] : []) }, permissions: new PermissionsBitField() };
+  const target = { roles: { cache: new Map(targetStaff ? [[roleId, {}]] : []) }, permissions: new PermissionsBitField() };
+  const replies = [];
+  const guild = {
+    members: { fetch: async id => id === targetId ? target : actor },
+    channels: { fetch: async () => f.channel },
+  };
+  const interaction = {
+    customId: ticket.ADD_MEMBER_ID, values: [targetId], user: { id: actorId }, client: { user: { id: botId } }, channel: f.channel, guild,
+    inGuild: () => true, reply: async payload => replies.push(payload), deferReply: async payload => replies.push(payload), editReply: async payload => replies.push(payload),
+  };
+  return { ...f, interaction, targetId, replies, permissionEdits };
+}
+
+test('yeni kartta ilk yanıt üstlenen alanını günceller ve diğer alanları korur', async () => {
+  const f = v2Fixture();
+  await ticket.claim(f.message);
+  assert.equal(f.edits[0].components[0].components[2].content, '• Destek Durumu: <@888888888888888888> sahiplendi');
+  assert.equal(f.edits[0].components[0].components[4].content, 'Eklenen kullanıcı yok.');
+  assert.deepEqual(f.edits[0].allowedMentions, { parse: [] });
+});
+
+test('yeni kartta daha önce üstlenen kişi sonraki yanıtta değiştirilmez', async () => {
+  const f = v2Fixture();
+  f.starter.components[0].components[2].content = '• Destek Durumu: <@888888888888888887> sahiplendi';
+  await ticket.claim(f.message);
+  assert.equal(f.edits.length, 0);
+});
+
+test('kart düzenlemesi başarısız olursa üstlenme daha sonra tekrar denenebilir', async () => {
+  const f = v2Fixture();
+  const edit = f.starter.edit;
+  f.starter.edit = async () => { throw new Error('edit failed'); };
+  await assert.rejects(ticket.claim(f.message), /edit failed/);
+  assert.equal(f.starter.components[0].components[2].content, '• Destek Durumu: Henüz üstlenilmedi');
+  f.starter.edit = edit;
+  await ticket.claim(f.message);
+  assert.equal(f.starter.components[0].components[2].content, '• Destek Durumu: <@888888888888888888> sahiplendi');
+});
+
+test('talep sahibi özel kanala üye ekleyip çıkarabilir ve kart güncellenir', async () => {
+  const f = v2Fixture();
+  await ticket.changeMember(f.interaction);
+  assert.match(f.replies[1], /eklendi/);
+  assert.equal(f.starter.components[0].components[4].content, `<@${f.targetId}>`);
+  f.replies.length = 0;
+  f.interaction.customId = ticket.REMOVE_MEMBER_ID;
+  await ticket.changeMember(f.interaction);
+  assert.match(f.replies[1], /çıkarıldı/);
+  assert.equal(f.starter.components[0].components[4].content, 'Eklenen kullanıcı yok.');
+  assert.equal(f.channel.permissionOverwrites.cache.get(f.targetId).deny.has(PermissionFlagsBits.ViewChannel), true);
+  assert.deepEqual(f.permissionEdits, [[f.targetId, { ViewChannel: true }], [f.targetId, { ViewChannel: false }]]);
+});
+
+test('yetkili rolündeki kullanıcı talebe üye ekleyebilir', async () => {
+  const f = v2Fixture({ actorId: '888888888888888885', actorStaff: true });
+  await ticket.changeMember(f.interaction);
+  assert.match(f.replies[1], /eklendi/);
+});
+
+test('üye ekleme ve üstlenme aynı anda olunca iki bilgi de korunur', async () => {
+  const f = v2Fixture();
+  let release;
+  let started;
+  const reached = new Promise(resolve => { started = resolve; });
+  const gate = new Promise(resolve => { release = resolve; });
+  const edit = f.channel.permissionOverwrites.edit;
+  f.channel.permissionOverwrites.edit = async (...args) => { started(); await gate; return edit(...args); };
+  const addMember = ticket.changeMember(f.interaction);
+  await reached;
+  const claimTicket = ticket.claim(f.message);
+  release();
+  await Promise.all([addMember, claimTicket]);
+  assert.equal(f.starter.components[0].components[2].content, '• Destek Durumu: <@888888888888888888> sahiplendi');
+  assert.equal(f.starter.components[0].components[4].content, `<@${f.targetId}>`);
+});
+
+test('Discord önbelleği eski kaldığında birbirini izleyen kart değişiklikleri kaybolmaz', async () => {
+  const f = v2Fixture();
+  const stale = structuredClone(f.starter.components);
+  let remote = structuredClone(stale);
+  f.channel.messages.fetch = async query => {
+    assert.equal(query.message, starterId);
+    const snapshot = structuredClone(query.force ? remote : stale);
+    return {
+      id: starterId, author: { id: botId, bot: true }, components: snapshot,
+      edit: async payload => { remote = structuredClone(payload.components); },
+    };
+  };
+  await ticket.claim(f.message);
+  await ticket.changeMember(f.interaction);
+  assert.equal(remote[0].components[2].content, '• Destek Durumu: <@888888888888888888> sahiplendi');
+  assert.equal(remote[0].components[4].content, `<@${f.targetId}>`);
+});
+
+test('yetkisiz kişi üyeleri yönetemez, yetkili veya talep sahibi çıkarılamaz', async () => {
+  const unauthorized = v2Fixture({ actorId: '888888888888888885' });
+  await ticket.changeMember(unauthorized.interaction);
+  assert.match(unauthorized.replies[1], /yalnızca/);
+  assert.equal(unauthorized.channel.permissionOverwrites.cache.size, 0);
+  const protectedMember = v2Fixture({ targetStaff: true });
+  await ticket.changeMember(protectedMember.interaction);
+  assert.match(protectedMember.replies[1], /Yetkili üyelerin/);
+  assert.equal(protectedMember.channel.permissionOverwrites.cache.size, 0);
+  const owner = v2Fixture();
+  owner.interaction.values = [userId];
+  await ticket.changeMember(owner.interaction);
+  assert.match(owner.replies[1], /Talep sahibi veya bot/);
+});
+
+test('üye yönetimi menüsünü sadece talep sahibi veya yetkili açabilir', async () => {
+  const f = v2Fixture({ actorId: '888888888888888885', actorStaff: true });
+  await ticket.manageMembers(f.interaction);
+  assert.equal(f.replies[1].components.length, 2);
+  assert.deepEqual(f.replies[1].components.map(row => row.toJSON().components[0].custom_id), [ticket.ADD_MEMBER_ID, ticket.REMOVE_MEMBER_ID]);
+  const unauthorized = v2Fixture({ actorId: '888888888888888884' });
+  await ticket.manageMembers(unauthorized.interaction);
+  assert.match(unauthorized.replies[1], /yalnızca/);
+});
 
 test('açan kişi ve botların mesajları talebi üstlenmez', async () => {
   const f = claimFixture();
@@ -346,7 +506,8 @@ test('açılış mesajı gönderilirken gelen ilk yetkili yanıtı kaybolmaz', a
     return {
       id: starterId,
       author: { id: botId, bot: true },
-      embeds: [payload.embeds[0].toJSON()],
+      embeds: [],
+      components: [payload.components[0].toJSON()],
       edit: async value => edits.push(value),
     };
   };
@@ -356,7 +517,7 @@ test('açılış mesajı gönderilirken gelen ilk yetkili yanıtı kaybolmaz', a
   const claiming = ticket.claim(response);
   release();
   await Promise.all([opening, claiming]);
-  assert.equal(edits[0].embeds[0].toJSON().fields[1].value, '<@888888888888888888>');
+  assert.equal(edits[0].components[0].components[5].content, '• Destek Durumu: <@888888888888888888> sahiplendi');
 });
 
 test('başkasına ait açılış mesajı düzenlenmez', async () => {

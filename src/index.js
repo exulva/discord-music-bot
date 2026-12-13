@@ -31,6 +31,10 @@ client.on(Events.InteractionCreate, async interaction => {
       await ticket.open(interaction);
     } else if (interaction.isModalSubmit() && interaction.customId.startsWith(ticket.MODAL_PREFIX)) {
       await ticket.submit(interaction);
+    } else if (interaction.isUserSelectMenu() && [ticket.ADD_MEMBER_ID, ticket.REMOVE_MEMBER_ID].includes(interaction.customId)) {
+      await ticket.changeMember(interaction);
+    } else if (interaction.isButton() && interaction.customId === ticket.MEMBERS_ID) {
+      await ticket.manageMembers(interaction);
     } else if (interaction.isButton() && interaction.customId === ticket.CLOSE_ID) {
       await ticket.close(interaction);
     }

@@ -3,26 +3,33 @@ const {
   ButtonBuilder,
   ButtonStyle,
   ChannelType,
+  ComponentType,
   ContainerBuilder,
   EmbedBuilder,
   MessageFlags,
   ModalBuilder,
+  OverwriteType,
   PermissionFlagsBits,
   SeparatorSpacingSize,
   SlashCommandBuilder,
   StringSelectMenuBuilder,
   TextInputBuilder,
   TextInputStyle,
+  UserSelectMenuBuilder,
 } = require('discord.js');
 
 const PANEL_PREFIX = 'lux-ticket:open:';
 const MODAL_PREFIX = 'lux-ticket:submit:';
 const CLOSE_ID = 'lux-ticket:close';
+const MEMBERS_ID = 'lux-ticket:members';
+const ADD_MEMBER_ID = 'lux-ticket:member:add';
+const REMOVE_MEMBER_ID = 'lux-ticket:member:remove';
 const TOPIC_PREFIX = 'lux-ticket:v1:';
 const inProgress = new Set();
 const claiming = new Set();
 const claimed = new Set();
 const pendingStarters = new Map();
+const ticketUpdates = new Map();
 const unclaimed = 'Henüz üstlenilmedi';
 const requiredPermissions = [
   PermissionFlagsBits.ViewChannel,
@@ -36,6 +43,43 @@ const categories = {
   oneri: { label: 'Öneri / Talep', description: 'Öneri ve taleplerinizi paylaşın', emoji: '💡', custom: 'ticket_simgesi' },
   diger: { label: 'Diğer', description: 'Genel sorular ve diğer konular', emoji: '❓', custom: 'ticket_soru' },
 };
+
+async function withTicketUpdate(channelId, task) {
+  const previous = ticketUpdates.get(channelId) || Promise.resolve();
+  const current = previous.catch(() => {}).then(task);
+  ticketUpdates.set(channelId, current);
+  try { return await current; } finally {
+    if (ticketUpdates.get(channelId) === current) ticketUpdates.delete(channelId);
+  }
+}
+
+function cardData(message) {
+  const component = message.components?.find(item => item.type === ComponentType.Container);
+  if (!component) return null;
+  const data = structuredClone(typeof component.toJSON === 'function' ? component.toJSON() : component);
+  return data.components?.some(item => item.type === ComponentType.TextDisplay && item.content.startsWith('• Destek Durumu: ')) ? data : null;
+}
+
+function setCardText(card, prefix, value) {
+  const component = card.components.find(item => item.type === ComponentType.TextDisplay && item.content.startsWith(prefix));
+  if (!component) throw new Error('Talep kartı alanı bulunamadı.');
+  component.content = `${prefix}${value}`;
+}
+
+function hasCloseButton(component) {
+  return component.customId === CLOSE_ID || component.custom_id === CLOSE_ID ||
+    component.components?.some(hasCloseButton);
+}
+
+async function findStarter(channel, info, botId) {
+  let starter = pendingStarters.has(channel.id) ? await pendingStarters.get(channel.id) : null;
+  if (!starter && info.starterId) starter = await channel.messages.fetch({ message: info.starterId, force: true });
+  if (!starter) {
+    const messages = await channel.messages.fetch({ limit: 100 });
+    starter = messages.find(item => item.author?.id === botId && item.components?.some(hasCloseButton));
+  }
+  return starter?.author?.id === botId ? starter : null;
+}
 
 const data = new SlashCommandBuilder()
   .setName('destek-paneli')
@@ -218,25 +262,36 @@ async function submit(interaction) {
       ],
       reason: `Lux Technologies destek talebi: ${selected.label}`,
     });
-    const button = new ButtonBuilder().setCustomId(CLOSE_ID).setLabel('Talebi Kapat').setStyle(ButtonStyle.Danger);
-    const embed = new EmbedBuilder()
-      .setColor(0x3b82f6)
-      .setTitle(`Lux Technologies • ${selected.label}`)
-      .setDescription(description)
-      .addFields(
-        { name: 'Talebi açan', value: `<@${interaction.user.id}>` },
-        { name: 'Üstlenen', value: unclaimed },
-      )
-      .setTimestamp();
+    const closeButton = new ButtonBuilder().setCustomId(CLOSE_ID).setLabel('Bileti Kapat').setEmoji('🗑️').setStyle(ButtonStyle.Danger);
+    const membersButton = new ButtonBuilder().setCustomId(MEMBERS_ID).setLabel('Üyeleri Yönet').setEmoji('👤').setStyle(ButtonStyle.Secondary);
+    let categoryEmoji;
+    try {
+      const emojis = await interaction.guild.emojis.fetch();
+      categoryEmoji = emojis.find(emoji => emoji.name === selected.custom && emoji.available !== false);
+    } catch (error) {
+      console.error('Talep emojisi alınamadı:', error);
+    }
+    const emoji = categoryEmoji ? `<${categoryEmoji.animated ? 'a' : ''}:${categoryEmoji.name}:${categoryEmoji.id}>` : selected.emoji;
+    const createdAt = Math.floor(Date.now() / 1000);
+    const card = new ContainerBuilder()
+      .setAccentColor(0x3b82f6)
+      .addTextDisplayComponents(text => text.setContent(`# ${emoji} ${selected.label}`))
+      .addTextDisplayComponents(text => text.setContent(`> <@${interaction.user.id}> tarafından talep <t:${createdAt}:F> tarihinde oluşturuldu.\n> <@&${role.id}> sizinle ilgilenecektir.`))
+      .addSeparatorComponents(separator => separator.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
+      .addTextDisplayComponents(text => text.setContent(`• Destek Kategorisi: **${selected.label}**`))
+      .addTextDisplayComponents(text => text.setContent(`• Sorun: ${description}`))
+      .addTextDisplayComponents(text => text.setContent(`• Destek Durumu: ${unclaimed}`))
+      .addTextDisplayComponents(text => text.setContent('## İlgili Kullanıcılar'))
+      .addTextDisplayComponents(text => text.setContent('Eklenen kullanıcı yok.'))
+      .addActionRowComponents(new ActionRowBuilder().addComponents(closeButton, membersButton));
     let resolveStarter;
     const starterPending = new Promise(resolve => { resolveStarter = resolve; });
     pendingStarters.set(channel.id, starterPending);
     let starter;
     try {
       starter = await channel.send({
-        content: `<@${interaction.user.id}> <@&${role.id}>`,
-        embeds: [embed],
-        components: [new ActionRowBuilder().addComponents(button)],
+        flags: MessageFlags.IsComponentsV2,
+        components: [card],
         allowedMentions: { parse: [], users: [interaction.user.id], roles: [role.id] },
       });
     } catch (error) {
@@ -273,33 +328,116 @@ async function claim(message) {
   if (!info || info.status !== 'open' || message.author.id === info.ownerId || claimed.has(channel.id) || claiming.has(channel.id)) return;
   claiming.add(channel.id);
   try {
-    let starter = pendingStarters.has(channel.id) ? await pendingStarters.get(channel.id) : null;
-    if (!starter && info.starterId) {
-      starter = await channel.messages.fetch(info.starterId);
-    }
-    if (!starter) {
-      const messages = await channel.messages.fetch({ limit: 100 });
-      starter = messages.find(item => item.author?.id === message.client.user.id &&
-        item.components?.some(row => row.components?.some(component => component.customId === CLOSE_ID)));
-    }
-    if (!starter || starter.author?.id !== message.client.user.id) return;
-    const embed = starter.embeds[0]
-      ? EmbedBuilder.from(starter.embeds[0])
-      : new EmbedBuilder().setColor(0x3b82f6).setTitle('Lux Technologies Destek Talebi')
-        .addFields({ name: 'Talebi açan', value: `<@${info.ownerId}>` });
-    const index = embed.data.fields?.findIndex(field => field.name === 'Üstlenen') ?? -1;
-    if (index >= 0 && embed.data.fields[index].value !== unclaimed) {
+    await withTicketUpdate(channel.id, async () => {
+      const starter = await findStarter(channel, info, message.client.user.id);
+      if (!starter) return;
+      const card = cardData(starter);
+      if (card) {
+        const status = card.components.find(item => item.type === ComponentType.TextDisplay && item.content.startsWith('• Destek Durumu: '));
+        if (status.content !== `• Destek Durumu: ${unclaimed}`) {
+          claimed.add(channel.id);
+          return;
+        }
+        setCardText(card, '• Destek Durumu: ', `<@${message.author.id}> sahiplendi`);
+        await starter.edit({ components: [card], allowedMentions: { parse: [] } });
+      } else {
+        const embed = starter.embeds[0]
+          ? EmbedBuilder.from(starter.embeds[0])
+          : new EmbedBuilder().setColor(0x3b82f6).setTitle('Lux Technologies Destek Talebi')
+            .addFields({ name: 'Talebi açan', value: `<@${info.ownerId}>` });
+        const index = embed.data.fields?.findIndex(field => field.name === 'Üstlenen') ?? -1;
+        if (index >= 0 && embed.data.fields[index].value !== unclaimed) {
+          claimed.add(channel.id);
+          return;
+        }
+        const field = { name: 'Üstlenen', value: `<@${message.author.id}>` };
+        if (index >= 0) embed.spliceFields(index, 1, field);
+        else embed.addFields(field);
+        await starter.edit({ embeds: [embed], allowedMentions: { parse: [] } });
+      }
       claimed.add(channel.id);
-      return;
-    }
-    const field = { name: 'Üstlenen', value: `<@${message.author.id}>` };
-    if (index >= 0) embed.spliceFields(index, 1, field);
-    else embed.addFields(field);
-    await starter.edit({ embeds: [embed], allowedMentions: { parse: [] } });
-    claimed.add(channel.id);
+    });
   } finally {
     claiming.delete(channel.id);
   }
+}
+
+function canManageTicket(member, actorId, info) {
+  return actorId === info.ownerId || member.roles.cache.has(info.roleId) || member.permissions.has(PermissionFlagsBits.ManageChannels);
+}
+
+async function manageMembers(interaction) {
+  const info = parseTopic(interaction.channel?.topic);
+  if (!interaction.inGuild() || !info || info.status !== 'open') {
+    await interaction.reply({ content: 'Bu talep kapalı veya geçersiz.', flags: MessageFlags.Ephemeral });
+    return;
+  }
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  const member = await interaction.guild.members.fetch(interaction.user.id);
+  if (!canManageTicket(member, interaction.user.id, info)) {
+    await interaction.editReply('Üyeleri yalnızca talep sahibi veya yetkililer yönetebilir.');
+    return;
+  }
+  const add = new UserSelectMenuBuilder().setCustomId(ADD_MEMBER_ID).setPlaceholder('Eklenecek üyeyi seçin');
+  const remove = new UserSelectMenuBuilder().setCustomId(REMOVE_MEMBER_ID).setPlaceholder('Çıkarılacak üyeyi seçin');
+  await interaction.editReply({
+    content: 'Üye eklemek veya çıkarmak için aşağıdaki menüleri kullanın.',
+    components: [new ActionRowBuilder().addComponents(add), new ActionRowBuilder().addComponents(remove)],
+  });
+}
+
+async function changeMember(interaction) {
+  const info = parseTopic(interaction.channel?.topic);
+  const adding = interaction.customId === ADD_MEMBER_ID;
+  if (!interaction.inGuild() || !info || info.status !== 'open' || (!adding && interaction.customId !== REMOVE_MEMBER_ID)) {
+    await interaction.reply({ content: 'Bu talep kapalı veya geçersiz.', flags: MessageFlags.Ephemeral });
+    return;
+  }
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  const actor = await interaction.guild.members.fetch(interaction.user.id);
+  if (!canManageTicket(actor, interaction.user.id, info)) {
+    await interaction.editReply('Üyeleri yalnızca talep sahibi veya yetkililer yönetebilir.');
+    return;
+  }
+  const targetId = interaction.values[0];
+  if (!targetId || targetId === info.ownerId || targetId === interaction.client.user.id) {
+    await interaction.editReply('Talep sahibi veya bot bu listeden değiştirilemez.');
+    return;
+  }
+  let target;
+  try { target = await interaction.guild.members.fetch(targetId); } catch {
+    await interaction.editReply('Seçilen üye sunucuda bulunamadı.');
+    return;
+  }
+  if (target.roles.cache.has(info.roleId) || target.permissions.has(PermissionFlagsBits.ManageChannels) ||
+      interaction.channel.permissionsFor?.(target)?.has(PermissionFlagsBits.ManageChannels)) {
+    await interaction.editReply('Yetkili üyelerin erişimi bu menüden değiştirilemez.');
+    return;
+  }
+  await withTicketUpdate(interaction.channel.id, async () => {
+    await interaction.channel.permissionOverwrites.edit(targetId,
+      { ViewChannel: adding },
+      { type: OverwriteType.Member });
+    try {
+      const channel = await interaction.guild.channels.fetch(interaction.channel.id, { force: true });
+      const starter = await findStarter(channel, info, interaction.client.user.id);
+      const card = starter && cardData(starter);
+      if (!card) throw new Error('Talep kartı bulunamadı.');
+      const headingIndex = card.components.findIndex(item => item.type === ComponentType.TextDisplay && item.content === '## İlgili Kullanıcılar');
+      const list = card.components[headingIndex + 1];
+      if (headingIndex < 0 || list?.type !== ComponentType.TextDisplay) throw new Error('Üye listesi bulunamadı.');
+      const ids = channel.permissionOverwrites.cache
+        .filter(overwrite => overwrite.type === OverwriteType.Member && overwrite.id !== info.ownerId && overwrite.id !== interaction.client.user.id && overwrite.allow.has(PermissionFlagsBits.ViewChannel) && !overwrite.deny.has(PermissionFlagsBits.ViewChannel))
+        .map(overwrite => `<@${overwrite.id}>`);
+      list.content = ids.length ? ids.join(', ') : 'Eklenen kullanıcı yok.';
+      await starter.edit({ components: [card], allowedMentions: { parse: [] } });
+    } catch (error) {
+      console.error('Talep üye listesi güncellenemedi:', error);
+      await interaction.editReply('Üyenin erişimi güncellendi ancak karttaki liste yenilenemedi.');
+      return;
+    }
+    await interaction.editReply(adding ? 'Üye talebe eklendi.' : 'Üye talepten çıkarıldı.');
+  });
 }
 
 async function close(interaction) {
@@ -310,7 +448,7 @@ async function close(interaction) {
   }
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const member = await interaction.guild.members.fetch(interaction.user.id);
-  if (interaction.user.id !== info.ownerId && !member.roles.cache.has(info.roleId) && !member.permissions.has(PermissionFlagsBits.ManageChannels)) {
+  if (!canManageTicket(member, interaction.user.id, info)) {
     await interaction.editReply('Bu talebi yalnızca talep sahibi veya yetkililer kapatabilir.');
     return;
   }
@@ -330,4 +468,4 @@ async function close(interaction) {
   }
 }
 
-module.exports = { data, execute, open, submit, claim, close, buildPanel, PANEL_PREFIX, MODAL_PREFIX, CLOSE_ID };
+module.exports = { data, execute, open, submit, claim, close, manageMembers, changeMember, buildPanel, PANEL_PREFIX, MODAL_PREFIX, CLOSE_ID, MEMBERS_ID, ADD_MEMBER_ID, REMOVE_MEMBER_ID };

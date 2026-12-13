@@ -105,7 +105,13 @@ Sunucu yöneticisi, panelin görünmesini istediği kanalda /destek-paneli komut
 
 <!-- coderabbit-ai-generated-section:v1:c4812cb1830496e5629b7981f4ba91d3660410b4493ff3139b80cc0e7876f854 -->
 
-Botun hedef kategoride Kanalları Yönet, Rolleri Yönet, Kanalı Görüntüle, Mesaj Gönder, Bağlantı Yerleştir ve Mesaj Geçmişini Oku yetkileri gerekir. Yetkili rolü etiketlenebilir olmalı veya botun @everyone etiketleme yetkisi bulunmalıdır. Herkes rolü yetkili rolü olarak seçilemez. Talep kanalı yalnızca talep sahibi, seçilen yetkili rolü ve bot için açılır; Discord yöneticileri kanal izinlerini aşabilir.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3e6b962d097c6e6d583c4421d8de4b257ce6d8e1f952d0dc19e4151c9bd76871 -->
+
+Botun hedef kategoride Kanalları Yönet, Rolleri Yönet, Kanalı Görüntüle, Mesaj Gönder, Bağlantı Yerleştir ve Mesaj Geçmişini Oku yetkileri gerekir. Yetkili rolü etiketlenebilir olmalı veya botun @everyone etiketleme yetkisi bulunmalıdır. Herkes rolü yetkili rolü olarak seçilemez. Talep kanalı talep sahibi, seçilen yetkili rolü ve bot için açılır; ayrıca eklenen üyeler erişebilir. Discord yöneticileri kanal izinlerini aşabilir.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -119,7 +125,13 @@ Panel, sunucudaki baslik_destek, ticket_soru ve ticket_simgesi adlı özel emoji
 
 <!-- coderabbit-ai-generated-section:v1:028f4c1907de5518ec306d918270e8a8645b29537a009ddc530b99fb83b2118c -->
 
-Kullanıcı kategoriyi seçince açılan formda durumunu en az 5 karakterle anlatır. Talep kanalında açıklama embed olarak gösterilir ve seçilen yetkili rolü etiketlenir. Talebi açan dışında ilk mesajı yazan kişi embedde üstlenen olarak kaydedilir; bot mesajları dikkate alınmaz. Kullanıcının aynı anda bir açık talebi olabilir. Talep sahibi veya yetkili Talebi Kapat düğmesine bastığında kanal ve içindeki geçmiş silinir.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4f3f536b5e3e89120fa646a3aa9983958bf763a3e8223ee2bfbf793eedb5aec3 -->
+
+Kullanıcı kategoriyi seçince açılan formda durumunu en az 5 karakterle anlatır. Talep kanalındaki kartta açıklama ve kategori gösterilir, seçilen yetkili rolü etiketlenir. Talebi açan dışında ilk mesajı yazan kişi kartta üstlenen olarak kaydedilir; bot mesajları dikkate alınmaz. Talep sahibi veya yetkili Üyeleri Yönet düğmesiyle üyelerin kanalı görme erişimini değiştirebilir; mesaj gönderme yetkisi sunucudaki diğer izinlerine bağlıdır. Kullanıcının aynı anda bir açık talebi olabilir. Talep sahibi veya yetkili Bileti Kapat düğmesine bastığında kanal ve içindeki geçmiş silinir.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
