@@ -44,7 +44,7 @@ function fixture({ existing = [], role = { id: roleId }, botPerms = botPermissio
   return { interaction, guild, channel, replies, created, sent };
 }
 
-test('panel istenen özel emojileri ve dört kategoriyi içerir, bağlantı düğmesi içermez', async () => {
+test('panel istenen özel emojileri ve iki kategoriyi içerir, bağlantı düğmesi içermez', async () => {
   const emojis = new Collection([
     ['1', { id: '777777777777777771', name: 'baslik_destek', available: true, animated: true }],
     ['2', { id: '777777777777777772', name: 'ticket_soru', available: true, animated: false }],
@@ -58,8 +58,19 @@ test('panel istenen özel emojileri ve dört kategoriyi içerir, bağlantı dü�
   assert.match(data.components[2].content, /<:ticket_soru:777777777777777772>/);
   const controls = data.components.filter(component => component.type === 1).flatMap(row => row.components);
   assert.deepEqual(controls.map(control => control.type), [3]);
-  assert.deepEqual(controls[0].options.map(option => option.value), ['itiraz', 'hata', 'oneri', 'diger']);
+  assert.deepEqual(controls[0].options.map(option => option.value), ['oneri', 'diger']);
+  assert.doesNotMatch(JSON.stringify(data), /Ban İtirazı|Hata Bildirimi/);
   assert.equal(controls[0].custom_id, panelId);
+});
+
+test('eski panellerde kaldırılan kategoriler yeni talep oluşturmaz', async () => {
+  for (const value of ['itiraz', 'hata']) {
+    const f = fixture();
+    f.interaction.values = [value];
+    await ticket.open(f.interaction);
+    assert.equal(f.created.length, 0);
+    assert.match(f.replies[0].content, /kategori kaldırıldı/);
+  }
 });
 
 test('eksik emojiler için çalışan bir menü ve uyarı hazırlanır', async () => {

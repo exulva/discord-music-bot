@@ -23,8 +23,6 @@ const requiredPermissions = [
   PermissionFlagsBits.ManageRoles,
 ];
 const categories = {
-  itiraz: { label: 'Ban İtirazı', description: 'Yasaklama hakkında itiraz', emoji: '🚫' },
-  hata: { label: 'Hata Bildirimi', description: 'Tespit ettiğiniz bir hatayı bildirin', emoji: '⚠️' },
   oneri: { label: 'Öneri / Talep', description: 'Öneri ve taleplerinizi paylaşın', emoji: '💡', custom: 'ticket_simgesi' },
   diger: { label: 'Diğer', description: 'Genel sorular ve diğer konular', emoji: '❓', custom: 'ticket_soru' },
 };
@@ -80,11 +78,9 @@ async function buildPanel(guild, roleId, categoryId) {
     }));
   const container = new ContainerBuilder()
     .setAccentColor(0x3b82f6)
-    .addTextDisplayComponents(text => text.setContent(`# ${displayed(titleEmoji, '🎫')} Lux Technologies Destek & İtiraz Merkezi`))
+    .addTextDisplayComponents(text => text.setContent(`# ${displayed(titleEmoji, '🎫')} Lux Technologies Destek Merkezi`))
     .addTextDisplayComponents(text => text.setContent('Lux Technologies Destek Ekibi olarak topluluğumuza hızlı ve adil destek sağlamak için buradayız.'))
     .addTextDisplayComponents(text => text.setContent([
-      '• 🚫 **Ban İtirazı:** Yasaklamalara itiraz edin.',
-      '• ⚠️ **Hata Bildirimi:** Tespit ettiğiniz hataları bildirin.',
       `• ${displayed(suggestionEmoji, '💡')} **Öneri / Talep:** Öneri ve taleplerinizi paylaşın.`,
       `• ${displayed(questionEmoji, '❓')} **Diğer:** Genel sorular ve diğer konular.`,
     ].join('\n')))
@@ -127,8 +123,12 @@ async function execute(interaction) {
 async function open(interaction) {
   const panel = parsePanelId(interaction.customId);
   const selected = categories[interaction.values[0]];
-  if (!interaction.inGuild() || !panel || !selected) {
+  if (!interaction.inGuild() || !panel) {
     await interaction.reply({ content: 'Bu destek paneli geçersiz.', flags: MessageFlags.Ephemeral });
+    return;
+  }
+  if (!selected) {
+    await interaction.reply({ content: 'Bu kategori kaldırıldı. Bir yetkili yeni destek paneli oluşturmalı.', flags: MessageFlags.Ephemeral });
     return;
   }
   const key = `${interaction.guild.id}:${interaction.user.id}`;
