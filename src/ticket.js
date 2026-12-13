@@ -20,6 +20,10 @@ const MODAL_PREFIX = 'lux-ticket:submit:';
 const CLOSE_ID = 'lux-ticket:close';
 const TOPIC_PREFIX = 'lux-ticket:v1:';
 const inProgress = new Set();
+const claiming = new Set();
+const claimed = new Set();
+const pendingStarters = new Map();
+const unclaimed = 'Henüz üstlenilmedi';
 const requiredPermissions = [
   PermissionFlagsBits.ViewChannel,
   PermissionFlagsBits.SendMessages,
@@ -55,12 +59,12 @@ function parseModalId(id) {
 }
 
 function parseTopic(topic) {
-  const match = /^lux-ticket:v1:(open|closed):(\d{17,20}):(\d{17,20})$/.exec(topic || '');
-  return match ? { status: match[1], ownerId: match[2], roleId: match[3] } : null;
+  const match = /^lux-ticket:v1:(open|closed):(\d{17,20}):(\d{17,20})(?::(\d{17,20}))?$/.exec(topic || '');
+  return match ? { status: match[1], ownerId: match[2], roleId: match[3], starterId: match[4] || null } : null;
 }
 
-function topic(status, ownerId, roleId) {
-  return `${TOPIC_PREFIX}${status}:${ownerId}:${roleId}`;
+function topic(status, ownerId, roleId, starterId) {
+  return `${TOPIC_PREFIX}${status}:${ownerId}:${roleId}${starterId ? `:${starterId}` : ''}`;
 }
 
 async function buildPanel(guild, roleId, categoryId) {
@@ -219,10 +223,17 @@ async function submit(interaction) {
       .setColor(0x3b82f6)
       .setTitle(`Lux Technologies • ${selected.label}`)
       .setDescription(description)
-      .addFields({ name: 'Talebi açan', value: `<@${interaction.user.id}>` })
+      .addFields(
+        { name: 'Talebi açan', value: `<@${interaction.user.id}>` },
+        { name: 'Üstlenen', value: unclaimed },
+      )
       .setTimestamp();
+    let resolveStarter;
+    const starterPending = new Promise(resolve => { resolveStarter = resolve; });
+    pendingStarters.set(channel.id, starterPending);
+    let starter;
     try {
-      await channel.send({
+      starter = await channel.send({
         content: `<@${interaction.user.id}> <@&${role.id}>`,
         embeds: [embed],
         components: [new ActionRowBuilder().addComponents(button)],
@@ -239,10 +250,55 @@ async function submit(interaction) {
       }
       await interaction.editReply('Talep oluşturulamadı. Botun mesaj gönderme yetkisini kontrol edin.');
       return;
+    } finally {
+      resolveStarter(starter || null);
+      pendingStarters.delete(channel.id);
+    }
+    try {
+      await channel.setTopic(topic('open', interaction.user.id, role.id, starter.id));
+    } catch (error) {
+      // The channel still works; older channels and this failure use history lookup.
+      console.error('Talep mesajı kanala kaydedilemedi:', error);
     }
     await interaction.editReply(`Talebiniz oluşturuldu: ${channel}`);
   } finally {
     inProgress.delete(key);
+  }
+}
+
+async function claim(message) {
+  if (!message.guild || !message.author || message.author.bot || message.webhookId) return;
+  const channel = message.channel;
+  const info = parseTopic(channel?.topic);
+  if (!info || info.status !== 'open' || message.author.id === info.ownerId || claimed.has(channel.id) || claiming.has(channel.id)) return;
+  claiming.add(channel.id);
+  try {
+    let starter = pendingStarters.has(channel.id) ? await pendingStarters.get(channel.id) : null;
+    if (!starter && info.starterId) {
+      starter = await channel.messages.fetch(info.starterId);
+    }
+    if (!starter) {
+      const messages = await channel.messages.fetch({ limit: 100 });
+      starter = messages.find(item => item.author?.id === message.client.user.id &&
+        item.components?.some(row => row.components?.some(component => component.customId === CLOSE_ID)));
+    }
+    if (!starter || starter.author?.id !== message.client.user.id) return;
+    const embed = starter.embeds[0]
+      ? EmbedBuilder.from(starter.embeds[0])
+      : new EmbedBuilder().setColor(0x3b82f6).setTitle('Lux Technologies Destek Talebi')
+        .addFields({ name: 'Talebi açan', value: `<@${info.ownerId}>` });
+    const index = embed.data.fields?.findIndex(field => field.name === 'Üstlenen') ?? -1;
+    if (index >= 0 && embed.data.fields[index].value !== unclaimed) {
+      claimed.add(channel.id);
+      return;
+    }
+    const field = { name: 'Üstlenen', value: `<@${message.author.id}>` };
+    if (index >= 0) embed.spliceFields(index, 1, field);
+    else embed.addFields(field);
+    await starter.edit({ embeds: [embed], allowedMentions: { parse: [] } });
+    claimed.add(channel.id);
+  } finally {
+    claiming.delete(channel.id);
   }
 }
 
@@ -265,6 +321,7 @@ async function close(interaction) {
     await interaction.editReply('Talep kanalı silinemedi. Botun Kanalları Yönet yetkisini kontrol edin.');
     return;
   }
+  claimed.delete(interaction.channel.id);
   try {
     await interaction.editReply('Talep kapatıldı ve kanal silindi.');
   } catch (error) {
@@ -273,4 +330,4 @@ async function close(interaction) {
   }
 }
 
-module.exports = { data, execute, open, submit, close, buildPanel, PANEL_PREFIX, MODAL_PREFIX, CLOSE_ID };
+module.exports = { data, execute, open, submit, claim, close, buildPanel, PANEL_PREFIX, MODAL_PREFIX, CLOSE_ID };

@@ -115,7 +115,13 @@ Panel, sunucudaki baslik_destek, ticket_soru ve ticket_simgesi adlı özel emoji
 
 <!-- coderabbit-ai-generated-section:v1:bb12be0f3ce253048a657c77325e6511499e15e45e05f8716152257bd37dda93 -->
 
-Kullanıcı kategoriyi seçince açılan formda durumunu en az 5 karakterle anlatır. Talep kanalında açıklama embed olarak gösterilir ve seçilen yetkili rolü etiketlenir. Kullanıcının aynı anda bir açık talebi olabilir. Talep sahibi veya yetkili Talebi Kapat düğmesine bastığında kanal ve içindeki geçmiş silinir.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:028f4c1907de5518ec306d918270e8a8645b29537a009ddc530b99fb83b2118c -->
+
+Kullanıcı kategoriyi seçince açılan formda durumunu en az 5 karakterle anlatır. Talep kanalında açıklama embed olarak gösterilir ve seçilen yetkili rolü etiketlenir. Talebi açan dışında ilk mesajı yazan kişi embedde üstlenen olarak kaydedilir; bot mesajları dikkate alınmaz. Kullanıcının aynı anda bir açık talebi olabilir. Talep sahibi veya yetkili Talebi Kapat düğmesine bastığında kanal ve içindeki geçmiş silinir.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -8,10 +8,18 @@ if (!process.env.DISCORD_TOKEN) {
   process.exit(1);
 }
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] });
 
 client.once(Events.ClientReady, readyClient => {
   console.log(`${readyClient.user.tag} olarak giriş yapıldı.`);
+});
+
+client.on(Events.MessageCreate, async message => {
+  try {
+    await ticket.claim(message);
+  } catch (error) {
+    console.error('Talep üstlenen bilgisi güncellenemedi:', error);
+  }
 });
 
 client.on(Events.InteractionCreate, async interaction => {

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { Collection, ChannelType, MessageFlags, PermissionFlagsBits, PermissionsBitField } = require('discord.js');
+const { Collection, ChannelType, EmbedBuilder, MessageFlags, PermissionFlagsBits, PermissionsBitField } = require('discord.js');
 const ticket = require('../src/ticket');
 
 const guildId = '111111111111111111';
@@ -8,6 +8,7 @@ const userId = '222222222222222222';
 const roleId = '333333333333333333';
 const categoryId = '444444444444444444';
 const botId = '555555555555555555';
+const starterId = '777777777777777777';
 const panelId = `${ticket.PANEL_PREFIX}${roleId}:${categoryId}`;
 const modalId = `${ticket.MODAL_PREFIX}${roleId}:${categoryId}:oneri`;
 const botPermissions = new PermissionsBitField([
@@ -21,7 +22,12 @@ function fixture({ existing = [], role = { id: roleId, mentionable: true }, botP
   const sent = [];
   const bot = { id: botId, permissions: botPerms };
   const parent = { id: categoryId, type: ChannelType.GuildCategory, permissionsFor: () => botPerms };
-  const channel = { id: '666666666666666666', send: async message => sent.push(message), toString: () => '<#666666666666666666>' };
+  const channel = {
+    id: '666666666666666666',
+    send: async message => { sent.push(message); return { id: starterId }; },
+    setTopic: async value => { channel.topic = value; },
+    toString: () => '<#666666666666666666>',
+  };
   const guild = {
     id: guildId,
     emojis: { fetch: async () => new Collection() },
@@ -149,6 +155,8 @@ test('talep özel izinlerle açılır, açıklamayı embedde gösterir ve yetkil
   assert.deepEqual(f.sent[0].allowedMentions, { parse: [], users: [userId], roles: [roleId] });
   assert.equal(f.sent[0].content, `<@${userId}> <@&${roleId}>`);
   assert.equal(f.sent[0].embeds[0].toJSON().description, 'Sorunumu anlatıyorum');
+  assert.deepEqual(f.sent[0].embeds[0].toJSON().fields[1], { name: 'Üstlenen', value: 'Henüz üstlenilmedi' });
+  assert.equal(f.channel.topic, `lux-ticket:v1:open:${userId}:${roleId}:${starterId}`);
   assert.equal(f.sent[0].components[0].toJSON().components[0].custom_id, ticket.CLOSE_ID);
   assert.match(f.replies[1], /oluşturuldu/);
 });
@@ -159,6 +167,24 @@ test('açık bir talebi olan kullanıcıya ikinci kanal açılmaz', async () => 
   await ticket.submit(f.interaction);
   assert.equal(f.created.length, 0);
   assert.match(f.replies[1], /zaten açık/i);
+});
+
+test('mesaj kimliği kaydedilmiş açık talep de ikinci kanal açılmasını engeller', async () => {
+  const existing = { topic: `lux-ticket:v1:open:${userId}:${roleId}:${starterId}`, toString: () => '<#existing>' };
+  const f = fixture({ existing: [existing] });
+  await ticket.submit(f.interaction);
+  assert.equal(f.created.length, 0);
+  assert.match(f.replies[1], /zaten açık/i);
+});
+
+test('mesaj kimliği kaydedilemese de oluşturulan talep kullanıcıya bildirilir', async () => {
+  const f = fixture();
+  f.channel.setTopic = async () => { throw new Error('topic failed'); };
+  const originalError = console.error;
+  console.error = () => {};
+  try { await ticket.submit(f.interaction); } finally { console.error = originalError; }
+  assert.equal(f.created.length, 1);
+  assert.match(f.replies[1], /oluşturuldu/);
 });
 
 test('kapanmış talep yeni talep açılmasını engellemez', async () => {
@@ -233,6 +259,112 @@ test('botun everyone yetkisi varsa etiketlenemeyen rol için talep açılır', a
   assert.equal(f.created.length, 1);
 });
 
+let claimChannelCounter = 0;
+function claimFixture({ legacy = false, claimedBy, starterAuthor = botId } = {}) {
+  const channelId = `9999999999999999${String(++claimChannelCounter).padStart(2, '0')}`;
+  const edits = [];
+  const embed = new EmbedBuilder()
+    .setTitle('Lux Technologies')
+    .addFields({ name: 'Talebi açan', value: `<@${userId}>` }, { name: 'Üstlenen', value: claimedBy ? `<@${claimedBy}>` : 'Henüz üstlenilmedi' })
+    .toJSON();
+  const starter = {
+    id: starterId,
+    author: { id: starterAuthor, bot: true },
+    embeds: legacy ? [] : [embed],
+    components: [{ components: [{ customId: ticket.CLOSE_ID }] }],
+    edit: async payload => { edits.push(payload); starter.embeds = payload.embeds.map(value => value.toJSON()); },
+  };
+  const channel = {
+    id: channelId,
+    topic: `lux-ticket:v1:open:${userId}:${roleId}${legacy ? '' : `:${starterId}`}`,
+    messages: { fetch: async query => typeof query === 'string' ? starter : new Collection([[starterId, starter]]) },
+  };
+  const message = { guild: { id: guildId }, channel, client: { user: { id: botId } }, author: { id: '888888888888888888', bot: false } };
+  return { message, channel, starter, edits };
+}
+
+test('açan kişi ve botların mesajları talebi üstlenmez', async () => {
+  const f = claimFixture();
+  f.message.author = { id: userId, bot: false };
+  await ticket.claim(f.message);
+  f.message.author = { id: '888888888888888888', bot: true };
+  await ticket.claim(f.message);
+  assert.equal(f.edits.length, 0);
+});
+
+test('ilk insan yanıtı üstlenen alanını günceller; sonraki mesajlar değiştirmez', async () => {
+  const f = claimFixture();
+  await ticket.claim(f.message);
+  assert.equal(f.edits.length, 1);
+  assert.deepEqual(f.edits[0].allowedMentions, { parse: [] });
+  assert.equal(f.edits[0].embeds[0].toJSON().fields[1].value, '<@888888888888888888>');
+  f.message.author.id = '888888888888888889';
+  await ticket.claim(f.message);
+  assert.equal(f.edits.length, 1);
+});
+
+test('embedde kayıtlı üstlenen yeniden başlatma sonrası değiştirilmez', async () => {
+  const f = claimFixture({ claimedBy: '888888888888888887' });
+  await ticket.claim(f.message);
+  assert.equal(f.edits.length, 0);
+});
+
+test('eski ticket mesajı bulunarak üstlenen alanı eklenir', async () => {
+  const f = claimFixture({ legacy: true });
+  await ticket.claim(f.message);
+  assert.equal(f.edits[0].embeds[0].toJSON().fields[1].value, '<@888888888888888888>');
+});
+
+test('ilk yanıt işlenirken ikinci yanıt üstleneni değiştirmez', async () => {
+  const f = claimFixture();
+  let release;
+  let fetching;
+  const reached = new Promise(resolve => { fetching = resolve; });
+  const gate = new Promise(resolve => { release = resolve; });
+  f.channel.messages.fetch = async () => { fetching(); await gate; return f.starter; };
+  const first = ticket.claim(f.message);
+  await reached;
+  const other = { ...f.message, author: { id: '888888888888888889', bot: false } };
+  await ticket.claim(other);
+  release();
+  await first;
+  assert.equal(f.edits.length, 1);
+  assert.equal(f.edits[0].embeds[0].toJSON().fields[1].value, '<@888888888888888888>');
+});
+
+test('açılış mesajı gönderilirken gelen ilk yetkili yanıtı kaybolmaz', async () => {
+  const f = fixture();
+  f.channel.topic = `lux-ticket:v1:open:${userId}:${roleId}`;
+  const edits = [];
+  let release;
+  let sending;
+  const reached = new Promise(resolve => { sending = resolve; });
+  const gate = new Promise(resolve => { release = resolve; });
+  f.channel.send = async payload => {
+    sending();
+    await gate;
+    return {
+      id: starterId,
+      author: { id: botId, bot: true },
+      embeds: [payload.embeds[0].toJSON()],
+      edit: async value => edits.push(value),
+    };
+  };
+  const opening = ticket.submit(f.interaction);
+  await reached;
+  const response = { guild: f.guild, channel: f.channel, client: { user: { id: botId } }, author: { id: '888888888888888888', bot: false } };
+  const claiming = ticket.claim(response);
+  release();
+  await Promise.all([opening, claiming]);
+  assert.equal(edits[0].embeds[0].toJSON().fields[1].value, '<@888888888888888888>');
+});
+
+test('başkasına ait açılış mesajı düzenlenmez', async () => {
+  const f = claimFixture({ starterAuthor: '888888888888888887' });
+  await ticket.claim(f.message);
+  assert.equal(f.edits.length, 0);
+});
+
 function closeFixture({ actorId = userId, staff = false, manager = false, failDelete = false } = {}) {
   const replies = [];
   const deletions = [];
@@ -258,6 +390,13 @@ test('talep sahibi ve yetkili talebi kapattığında kanal silinir', async () =>
     assert.equal(f.deletions.length, 1);
     assert.match(f.replies[1], /kanal silindi/);
   }
+});
+
+test('mesaj kimliği içeren yeni ticket da kapatılabilir', async () => {
+  const f = closeFixture();
+  f.channel.topic += `:${starterId}`;
+  await ticket.close(f.interaction);
+  assert.equal(f.deletions.length, 1);
 });
 
 test('yetkisiz kullanıcı talebi kapatamaz', async () => {
