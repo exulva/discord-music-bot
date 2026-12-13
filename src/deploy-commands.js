@@ -1,0 +1,26 @@
+require('dotenv').config({ quiet: true });
+const { REST, Routes } = require('discord.js');
+const { data } = require('./duyuru');
+
+async function deployCommands({ token, clientId, guildId }, rest) {
+  if (!token) throw new Error('DISCORD_TOKEN ortam değişkeninde veya .env dosyasında belirtilmelidir.');
+
+  const api = rest ?? new REST({ version: '10' }).setToken(token);
+  const applicationId = clientId || (await api.get(Routes.currentApplication())).id;
+
+  const route = guildId
+    ? Routes.applicationGuildCommands(applicationId, guildId)
+    : Routes.applicationCommands(applicationId);
+  await api.put(route, { body: [data.toJSON()] });
+  console.log(guildId ? 'Komut sunucuya kaydedildi.' : 'Komut global olarak kaydedildi. Görünmesi biraz zaman alabilir.');
+}
+
+if (require.main === module) {
+  const { DISCORD_TOKEN: token, CLIENT_ID: clientId, GUILD_ID: guildId } = process.env;
+  deployCommands({ token, clientId, guildId }).catch(error => {
+    console.error('Komut kaydedilemedi:', error);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { deployCommands };
