@@ -51,7 +51,7 @@ test('komut gerekli alanları ve varsayılan yönetim yetkisini tanımlar', () =
 });
 
 test('duyuru başlık, ayraç ve yazar ile gönderilir; etiketler bildirim oluşturmaz', async () => {
-  const { interaction, sent, replies } = fixture({ message: '@everyone <@123> <@&456> merhaba' });
+  const { interaction, sent, replies } = fixture({ message: '@here <@123> <@&456> merhaba' });
   await execute(interaction);
   assert.equal(sent.length, 1);
   assert.equal(sent[0].content, undefined);
@@ -60,7 +60,7 @@ test('duyuru başlık, ayraç ve yazar ile gönderilir; etiketler bildirim oluş
   const components = sent[0].components[0].toJSON().components;
   assert.equal(components[0].content, '# <a:emoji_2:1581604523812585482> Duyuru');
   assert.equal(components[1].type, 14);
-  assert.equal(components[2].content, '**@everyone <@123> <@&456> merhaba**');
+  assert.equal(components[2].content, '**@here <@123> <@&456> merhaba**');
   assert.equal(components[3].type, 14);
   assert.equal(components[4].content, '• <@456> (@duyuru-yetkilisi) | Yönetici');
   assert.equal(replies[0].flags, MessageFlags.Ephemeral);
@@ -76,13 +76,24 @@ test('herkes seçeneği kartta görünür ve bildirim için izin verir', async (
   assert.deepEqual(sent[0].allowedMentions, { parse: ['everyone'] });
 });
 
-test('herkes seçiliyken kullanıcı metnindeki diğer herkese etiketleri bildirim oluşturmaz', async () => {
+test('metne yazılan everyone etiketini korur ve izinsiz here etiketini engeller', async () => {
   const permissions = [...normalPermissions, PermissionFlagsBits.MentionEveryone];
-  const { interaction, sent } = fixture({ everyone: true, title: '@here başlık', message: '@everyone ve @here', userPermissions: permissions, botPermissions: permissions });
+  const { interaction, sent } = fixture({ title: '@here başlık', message: '@everyone ve @here', userPermissions: permissions, botPermissions: permissions });
   await execute(interaction);
   const components = sent[0].components[0].toJSON().components;
   assert.equal(components[0].content, '# <a:emoji_2:1581604523812585482> @\u200bhere başlık');
-  assert.equal(components[2].content, '**@\u200beveryone ve @\u200bhere**\n\n@everyone');
+  assert.equal(components[2].content, '**@everyone ve @\u200bhere**');
+  assert.deepEqual(sent[0].allowedMentions, { parse: ['everyone'] });
+});
+
+test('başlığa yazılan etiketi de algılar ve seçenek açıkken ikinci etiket eklemez', async () => {
+  const permissions = [...normalPermissions, PermissionFlagsBits.MentionEveryone];
+  const { interaction, sent } = fixture({ everyone: true, title: '@everyone duyuru', userPermissions: permissions, botPermissions: permissions });
+  await execute(interaction);
+  const components = sent[0].components[0].toJSON().components;
+  assert.equal(components[0].content, '# <a:emoji_2:1581604523812585482> @everyone duyuru');
+  assert.equal(components[2].content, '**Sunucu güncellendi.**');
+  assert.deepEqual(sent[0].allowedMentions, { parse: ['everyone'] });
 });
 
 test('herkes rolü dipnotta yer almaz ve rol adındaki etiketler bildirim oluşturmaz', async () => {
@@ -104,13 +115,25 @@ test('en uzun mesajlar için embed kullanılarak mevcut uzunluk sınırı korunu
   assert.equal(sent[0].embeds[0].toJSON().description, 'a'.repeat(4000) + '\n\n@everyone');
 });
 
+test('uzun metindeki elle yazılmış everyone etiketi embed yedeğinde de bildirilir', async () => {
+  const permissions = [...normalPermissions, PermissionFlagsBits.MentionEveryone];
+  const message = `${'a'.repeat(3980)} @everyone`;
+  const { interaction, sent } = fixture({ message, userPermissions: permissions, botPermissions: permissions });
+  await execute(interaction);
+  assert.equal(sent[0].content, '@everyone');
+  assert.equal(sent[0].embeds[0].toJSON().description, message);
+  assert.deepEqual(sent[0].allowedMentions, { parse: ['everyone'] });
+});
+
 test('herkes bildirimi için hem kullanıcının hem botun yetkisi gerekir', async () => {
   const withMention = [...normalPermissions, PermissionFlagsBits.MentionEveryone];
   for (const [userPermissions, botPermissions] of [[normalPermissions, withMention], [withMention, normalPermissions]]) {
-    const { interaction, sent, replies } = fixture({ everyone: true, userPermissions, botPermissions });
-    await execute(interaction);
-    assert.equal(sent.length, 0);
-    assert.match(replies[1], /hem sizin hem de botun/);
+    for (const mention of [{ everyone: true }, { message: '@everyone merhaba' }, { title: '@everyone duyuru' }]) {
+      const { interaction, sent, replies } = fixture({ ...mention, userPermissions, botPermissions });
+      await execute(interaction);
+      assert.equal(sent.length, 0);
+      assert.match(replies[1], /hem sizin hem de botun/);
+    }
   }
 });
 

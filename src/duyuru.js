@@ -69,13 +69,6 @@ async function execute(interaction) {
       return;
     }
 
-    const everyone = interaction.options.getBoolean('herkes') ?? false;
-    if (everyone && (!memberPermissions.has(PermissionFlagsBits.MentionEveryone) ||
-        !botPermissions.has(PermissionFlagsBits.MentionEveryone))) {
-      await interaction.editReply('@everyone bildirimi için hem sizin hem de botun bu kanalda @everyone etiketleme yetkisine sahip olması gerekir.');
-      return;
-    }
-
     const title = interaction.options.getString('baslik', true);
     const message = interaction.options.getString('mesaj', true);
     if (!title.trim() || !message.trim()) {
@@ -83,17 +76,27 @@ async function execute(interaction) {
       return;
     }
 
-    // Components can trigger mentions from their text; only the explicit option
-    // should turn on an everyone notification, never incidental message text.
-    const neutralizeMentions = text => everyone
-      ? text.replace(/@(everyone|here)/g, '@\u200b$1')
+    const typedEveryone = title.includes('@everyone') || message.includes('@everyone');
+    const everyoneOption = interaction.options.getBoolean('herkes') ?? false;
+    const everyone = everyoneOption || typedEveryone;
+    if (everyone && (!memberPermissions.has(PermissionFlagsBits.MentionEveryone) ||
+        !botPermissions.has(PermissionFlagsBits.MentionEveryone))) {
+      await interaction.editReply('@everyone bildirimi için hem sizin hem de botun bu kanalda @everyone etiketleme yetkisine sahip olması gerekir.');
+      return;
+    }
+
+    // The everyone parse permission also enables @here; preserve only the
+    // requested @everyone mentions in user input and never ping from a role name.
+    const neutralizeHere = text => everyone
+      ? text.replace(/@here/g, '@\u200bhere')
       : text;
-    const heading = `# ${headingEmoji} ${neutralizeMentions(title).replace(/[\r\n]+/g, ' ')}`;
-    const safeMessage = neutralizeMentions(message);
+    const heading = `# ${headingEmoji} ${neutralizeHere(title).replace(/[\r\n]+/g, ' ')}`;
+    const safeMessage = neutralizeHere(message);
     const formattedMessage = message.includes('**') ? safeMessage : `**${safeMessage}**`;
-    const body = `${formattedMessage}${everyone ? '\n\n@everyone' : ''}`;
+    const body = `${formattedMessage}${everyoneOption && !typedEveryone ? '\n\n@everyone' : ''}`;
     const role = member.roles.highest;
-    const roleSuffix = role.id === interaction.guild.id ? '' : ` | ${neutralizeMentions(role.name)}`;
+    const safeRoleName = everyone ? role.name.replace(/@(everyone|here)/g, '@\u200b$1') : role.name;
+    const roleSuffix = role.id === interaction.guild.id ? '' : ` | ${safeRoleName}`;
     const footer = `• <@${interaction.user.id}> (@${interaction.user.username})${roleSuffix}`;
     const allowedMentions = { parse: everyone ? ['everyone'] : [] };
 
@@ -104,7 +107,7 @@ async function execute(interaction) {
       const embed = new EmbedBuilder()
         .setColor(0x2b2d31)
         .setTitle(title)
-        .setDescription(everyone ? `${message}\n\n@everyone` : message)
+        .setDescription(everyoneOption && !typedEveryone ? `${message}\n\n@everyone` : message)
         .setFooter({ text: interaction.user.username })
         .setTimestamp();
       await channel.send({ content: everyone ? '@everyone' : undefined, embeds: [embed], allowedMentions });

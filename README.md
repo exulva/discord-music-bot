@@ -47,7 +47,13 @@ Bir sunucuda /duyuru yazın:
 
 - baslik: Embed başlığı (zorunlu).
 - mesaj: Duyuru metni (zorunlu).
-- herkes: True seçilirse @everyone bildirimi gönderilir (isteğe bağlı, varsayılan kapalı).
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:cd60a0084cabe04976adb7a6de24f1b2c123b732b894deae0266e79fa2c80bca -->
+
+- herkes: True seçilirse @everyone bildirimi gönderilir (isteğe bağlı, varsayılan kapalı). Başlığa veya mesaja @everyone yazıldığında da bildirim gönderilir.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - kanal: Hedef yazı veya duyuru kanalı (isteğe bağlı, varsayılan mevcut kanal).
 
 Komutu kullanan kişinin hedef kanalda **Kanalı Görüntüle** ve **Mesajları Yönet** yetkileri olmalıdır. @everyone için hem kullanıcının hem botun hedef kanalda ilgili etiketleme yetkisi olmalıdır. Komut sonucu yalnızca komutu kullanan kişiye gösterilir.
@@ -60,7 +66,13 @@ Komutu kullanan kişinin hedef kanalda **Kanalı Görüntüle** ve **Mesajları 
 
 <!-- coderabbit-ai-generated-section:v1:964ee0b78e4991b8be69e891f3dfeceff15fcfca1c78cfe233c98c822021fea7 -->
 
-Duyurular hareketli megafon emojili başlık, ayraçlar, mesaj ve gönderen kişiyi içeren bir Discord kartı olarak gönderilir. Herkes açıldığında kart içindeki @everyone bildirimi gönderir. Metne elle yazılan etiketler bildirim oluşturmaz. Çok uzun mesajlarda Discord sınırına uymak için klasik embed kullanılır; bu durumda @everyone bildirimi mesaj içeriğinden gönderilir.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f42f37d467ecc027f408e5284510fb66ce5e5b1e6955c322352b0516080e1506 -->
+
+Duyurular hareketli megafon emojili başlık, ayraçlar, mesaj ve gönderen kişiyi içeren bir Discord kartı olarak gönderilir. Herkes açıldığında veya başlığa ya da mesaja @everyone yazıldığında bildirim gönderilir. Kullanıcı ve rol etiketleri bildirim oluşturmaz. Çok uzun mesajlarda Discord sınırına uymak için klasik embed kullanılır; bu durumda @everyone bildirimi mesaj içeriğinden gönderilir.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
