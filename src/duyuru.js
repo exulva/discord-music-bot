@@ -1,16 +1,19 @@
 const {
   ChannelType,
+  ContainerBuilder,
   EmbedBuilder,
   MessageFlags,
   PermissionFlagsBits,
+  SeparatorSpacingSize,
   SlashCommandBuilder,
 } = require('discord.js');
 
 const supportedChannels = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
+const headingEmoji = '<a:emoji_2:1581604523812585482>';
 
 const data = new SlashCommandBuilder()
   .setName('duyuru')
-  .setDescription('Embed ile duyuru gönderir.')
+  .setDescription('Duyuru kartı gönderir.')
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
   .addStringOption(option => option
     .setName('baslik')
@@ -80,17 +83,41 @@ async function execute(interaction) {
       return;
     }
 
-    const embed = new EmbedBuilder()
-      .setColor(0x5865f2)
-      .setTitle(title)
-      .setDescription(everyone ? `@everyone\n\n${message}` : message)
-      .setTimestamp();
+    // Components can trigger mentions from their text; only the explicit option
+    // should turn on an everyone notification, never incidental message text.
+    const neutralizeMentions = text => everyone
+      ? text.replace(/@(everyone|here)/g, '@\u200b$1')
+      : text;
+    const heading = `# ${headingEmoji} ${neutralizeMentions(title).replace(/[\r\n]+/g, ' ')}`;
+    const safeMessage = neutralizeMentions(message);
+    const formattedMessage = message.includes('**') ? safeMessage : `**${safeMessage}**`;
+    const body = `${formattedMessage}${everyone ? '\n\n@everyone' : ''}`;
+    const role = member.roles.highest;
+    const roleSuffix = role.id === interaction.guild.id ? '' : ` | ${neutralizeMentions(role.name)}`;
+    const footer = `• <@${interaction.user.id}> (@${interaction.user.username})${roleSuffix}`;
+    const allowedMentions = { parse: everyone ? ['everyone'] : [] };
 
-    await channel.send({
-      content: everyone ? '@everyone' : undefined,
-      embeds: [embed],
-      allowedMentions: { parse: everyone ? ['everyone'] : [] },
-    });
+    // Discord limits all text displays in one message to 4000 characters.
+    // Preserve the existing 4000-character message option with an embed when
+    // the heading and footer leave too little room for a component message.
+    if (heading.length + body.length + footer.length > 4000) {
+      const embed = new EmbedBuilder()
+        .setColor(0x2b2d31)
+        .setTitle(title)
+        .setDescription(everyone ? `${message}\n\n@everyone` : message)
+        .setFooter({ text: interaction.user.username })
+        .setTimestamp();
+      await channel.send({ content: everyone ? '@everyone' : undefined, embeds: [embed], allowedMentions });
+    } else {
+      const container = new ContainerBuilder()
+        .setAccentColor(0x2b2d31)
+        .addTextDisplayComponents(text => text.setContent(heading))
+        .addSeparatorComponents(separator => separator.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
+        .addTextDisplayComponents(text => text.setContent(body))
+        .addSeparatorComponents(separator => separator.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
+        .addTextDisplayComponents(text => text.setContent(footer));
+      await channel.send({ flags: MessageFlags.IsComponentsV2, components: [container], allowedMentions });
+    }
     await interaction.editReply(`Duyuru ${channel} kanalına gönderildi.`);
   } catch (error) {
     console.error('Duyuru gönderilemedi:', error);

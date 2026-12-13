@@ -10,22 +10,24 @@ const normalPermissions = [
   PermissionFlagsBits.EmbedLinks,
 ];
 
-function fixture({ everyone = false, userPermissions = normalPermissions, botPermissions = normalPermissions, type = ChannelType.GuildText, message = 'Sunucu güncellendi.', title = 'Duyuru', inGuild = true } = {}) {
+function fixture({ everyone = false, userPermissions = normalPermissions, botPermissions = normalPermissions, type = ChannelType.GuildText, message = 'Sunucu güncellendi.', title = 'Duyuru', inGuild = true, roleId = '789', roleName = 'Yönetici' } = {}) {
   const sent = [];
   const replies = [];
+  const member = { roles: { highest: { id: roleId, name: roleName } } };
   const channel = {
     id: '123', type,
-    permissionsFor: member => new PermissionsBitField(member === 'member' ? userPermissions : botPermissions),
+    permissionsFor: target => new PermissionsBitField(target === member ? userPermissions : botPermissions),
     send: async payload => sent.push(payload),
     toString: () => '<#123>',
   };
   const interaction = {
     inGuild: () => inGuild,
     channelId: channel.id,
-    user: { id: '456' },
+    user: { id: '456', username: 'duyuru-yetkilisi' },
     guild: {
+      id: '999',
       channels: { fetch: async () => channel },
-      members: { fetch: async () => 'member', fetchMe: async () => 'bot' },
+      members: { fetch: async () => member, fetchMe: async () => 'bot' },
     },
     options: {
       getChannel: () => null,
@@ -48,24 +50,58 @@ test('komut gerekli alanları ve varsayılan yönetim yetkisini tanımlar', () =
   ]);
 });
 
-test('duyuru embed olarak gönderilir ve metindeki etiketler bildirim oluşturmaz', async () => {
+test('duyuru başlık, ayraç ve yazar ile gönderilir; etiketler bildirim oluşturmaz', async () => {
   const { interaction, sent, replies } = fixture({ message: '@everyone <@123> <@&456> merhaba' });
   await execute(interaction);
   assert.equal(sent.length, 1);
   assert.equal(sent[0].content, undefined);
   assert.deepEqual(sent[0].allowedMentions, { parse: [] });
-  assert.equal(sent[0].embeds[0].toJSON().description, '@everyone <@123> <@&456> merhaba');
+  assert.equal(sent[0].flags, MessageFlags.IsComponentsV2);
+  const components = sent[0].components[0].toJSON().components;
+  assert.equal(components[0].content, '# <a:emoji_2:1581604523812585482> Duyuru');
+  assert.equal(components[1].type, 14);
+  assert.equal(components[2].content, '**@everyone <@123> <@&456> merhaba**');
+  assert.equal(components[3].type, 14);
+  assert.equal(components[4].content, '• <@456> (@duyuru-yetkilisi) | Yönetici');
   assert.equal(replies[0].flags, MessageFlags.Ephemeral);
   assert.match(replies[1], /gönderildi/);
 });
 
-test('herkes seçeneği hem embedde görünür hem de mesajda bildirimi tetikler', async () => {
+test('herkes seçeneği kartta görünür ve bildirim için izin verir', async () => {
   const permissions = [...normalPermissions, PermissionFlagsBits.MentionEveryone];
   const { interaction, sent } = fixture({ everyone: true, userPermissions: permissions, botPermissions: permissions });
   await execute(interaction);
-  assert.equal(sent[0].content, '@everyone');
-  assert.match(sent[0].embeds[0].toJSON().description, /^@everyone\n\n/);
+  assert.equal(sent[0].content, undefined);
+  assert.match(sent[0].components[0].toJSON().components[2].content, /\n\n@everyone$/);
   assert.deepEqual(sent[0].allowedMentions, { parse: ['everyone'] });
+});
+
+test('herkes seçiliyken kullanıcı metnindeki diğer herkese etiketleri bildirim oluşturmaz', async () => {
+  const permissions = [...normalPermissions, PermissionFlagsBits.MentionEveryone];
+  const { interaction, sent } = fixture({ everyone: true, title: '@here başlık', message: '@everyone ve @here', userPermissions: permissions, botPermissions: permissions });
+  await execute(interaction);
+  const components = sent[0].components[0].toJSON().components;
+  assert.equal(components[0].content, '# <a:emoji_2:1581604523812585482> @\u200bhere başlık');
+  assert.equal(components[2].content, '**@\u200beveryone ve @\u200bhere**\n\n@everyone');
+});
+
+test('herkes rolü dipnotta yer almaz ve rol adındaki etiketler bildirim oluşturmaz', async () => {
+  const permissions = [...normalPermissions, PermissionFlagsBits.MentionEveryone];
+  const defaultRole = fixture({ roleId: '999', roleName: '@everyone', everyone: true, userPermissions: permissions, botPermissions: permissions });
+  await execute(defaultRole.interaction);
+  assert.equal(defaultRole.sent[0].components[0].toJSON().components[4].content, '• <@456> (@duyuru-yetkilisi)');
+
+  const namedRole = fixture({ roleName: '@here Yetkili', everyone: true, userPermissions: permissions, botPermissions: permissions });
+  await execute(namedRole.interaction);
+  assert.equal(namedRole.sent[0].components[0].toJSON().components[4].content, '• <@456> (@duyuru-yetkilisi) | @\u200bhere Yetkili');
+});
+
+test('en uzun mesajlar için embed kullanılarak mevcut uzunluk sınırı korunur', async () => {
+  const permissions = [...normalPermissions, PermissionFlagsBits.MentionEveryone];
+  const { interaction, sent } = fixture({ message: 'a'.repeat(4000), everyone: true, userPermissions: permissions, botPermissions: permissions });
+  await execute(interaction);
+  assert.equal(sent[0].content, '@everyone');
+  assert.equal(sent[0].embeds[0].toJSON().description, 'a'.repeat(4000) + '\n\n@everyone');
 });
 
 test('herkes bildirimi için hem kullanıcının hem botun yetkisi gerekir', async () => {

@@ -4,7 +4,13 @@
 
 # Türkçe Duyuru Botu
 
-Discord sunucularında slash komutuyla embed duyuruları gönderen bir bottur.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ef240b891cced6dd7fee1d6494d38e8eb68ee43a133bf2aa4984ff07c9d856a1 -->
+
+Discord sunucularında slash komutuyla başlıklı ve ayraçlı duyuru kartları gönderen bir bottur.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Kurulum
 
@@ -17,7 +23,19 @@ Discord sunucularında slash komutuyla embed duyuruları gönderen bir bottur.
 3. .env.example dosyasını .env olarak kopyalayın ve DISCORD_TOKEN alanını doldurun. İsterseniz CLIENT_ID alanına uygulamanın **Application ID** değerini yazabilirsiniz; boşsa otomatik alınır. Tokeninizi kimseyle paylaşmayın.
 
 <!-- /coderabbit-ai-generated:v1 -->
-4. Botu OAuth2 URL Generator ile bot ve applications.commands kapsamlarını seçerek sunucunuza ekleyin. Botun duyuru kanalında **Kanalı Görüntüle**, **Mesaj Gönder** ve **Bağlantı Yerleştir** yetkileri olmalı. Herkesi etiketlemek için ayrıca **@everyone, @here ve Tüm Rolleri Etiketle** yetkisi gerekir.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:aa5c9f8b50a6e7d75f5d54649d48f7ad836166a6013bcdce051192a743ea4a55 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8034b901b74f12c8cbfe4fff1fe4fc5f854036354a26f83a0f163eca89bf072e -->
+
+4. Botu OAuth2 URL Generator ile bot ve applications.commands kapsamlarını seçerek sunucunuza ekleyin. Botun duyuru kanalında **Kanalı Görüntüle**, **Mesaj Gönder** ve **Bağlantı Yerleştir** yetkileri olmalı. Başlıktaki özel emoji farklı bir sunucuya aitse botun emojiye erişimi ve **Harici Emojileri Kullan** yetkisi de gerekir. Herkesi etiketlemek için ayrıca **@everyone, @here ve Tüm Rolleri Etiketle** yetkisi gerekir.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 5. npm run deploy-commands ile komutu kaydedin. Tek bir sunucuda hızlı kurulum için önce .env dosyasında GUILD_ID alanına sunucu kimliğini yazın. Alan boşsa komut global kaydedilir; Discord'da görünmesi zaman alabilir.
 6. npm start ile botu çalıştırın. Botun komutları karşılaması için süreç çalışır durumda kalmalıdır.
 
@@ -34,7 +52,19 @@ Bir sunucuda /duyuru yazın:
 
 Komutu kullanan kişinin hedef kanalda **Kanalı Görüntüle** ve **Mesajları Yönet** yetkileri olmalıdır. @everyone için hem kullanıcının hem botun hedef kanalda ilgili etiketleme yetkisi olmalıdır. Komut sonucu yalnızca komutu kullanan kişiye gösterilir.
 
-Discord, yalnızca embed içindeki etiketlerden bildirim göndermez. Bu nedenle herkes açıldığında @everyone hem embed içinde gösterilir hem de bildirimin çalışması için mesaj içeriğine eklenir. Metne elle yazılan etiketler bildirim oluşturmaz.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a2b5865bb3533dbcfae90e73418e34a72925b79254d61a146afc585bf0eb485f -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:964ee0b78e4991b8be69e891f3dfeceff15fcfca1c78cfe233c98c822021fea7 -->
+
+Duyurular hareketli megafon emojili başlık, ayraçlar, mesaj ve gönderen kişiyi içeren bir Discord kartı olarak gönderilir. Herkes açıldığında kart içindeki @everyone bildirimi gönderir. Metne elle yazılan etiketler bildirim oluşturmaz. Çok uzun mesajlarda Discord sınırına uymak için klasik embed kullanılır; bu durumda @everyone bildirimi mesaj içeriğinden gönderilir.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 
