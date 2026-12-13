@@ -1,3 +1,4 @@
+const { setTimeout: delay } = require('node:timers/promises');
 const {
   ActionRowBuilder,
   ButtonBuilder,
@@ -21,6 +22,8 @@ const {
 const PANEL_PREFIX = 'lux-ticket:open:';
 const MODAL_PREFIX = 'lux-ticket:submit:';
 const CLOSE_ID = 'lux-ticket:close';
+const CONFIRM_CLOSE_ID = 'lux-ticket:confirm-close';
+const closing = new Set();
 const MEMBERS_ID = 'lux-ticket:members';
 const ADD_MEMBER_ID = 'lux-ticket:member:add';
 const REMOVE_MEMBER_ID = 'lux-ticket:member:remove';
@@ -440,32 +443,72 @@ async function changeMember(interaction) {
   });
 }
 
+function closeCard(description, showButton = false) {
+  const card = new ContainerBuilder()
+    .setAccentColor(0xed4245)
+    .addTextDisplayComponents(text => text.setContent('## Ticket Silme Onayı'))
+    .addTextDisplayComponents(text => text.setContent(description));
+  if (showButton) {
+    card.addSeparatorComponents(separator => separator.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
+      .addActionRowComponents(new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId(CONFIRM_CLOSE_ID).setLabel('Onayla ve Sil').setEmoji('🗑️').setStyle(ButtonStyle.Danger),
+      ));
+  }
+  return { components: [card], allowedMentions: { parse: [] } };
+}
+
 async function close(interaction) {
-  const info = parseTopic(interaction.channel?.topic);
-  if (!interaction.inGuild() || !info || info.status !== 'open') {
+  const channel = interaction.channel;
+  const info = parseTopic(channel?.topic);
+  if (!interaction.inGuild() || info?.status !== 'open') {
     await interaction.reply({ content: 'Bu talep zaten kapalı veya geçersiz.', flags: MessageFlags.Ephemeral });
     return;
   }
+  const { id: actorId } = interaction.user;
+  if (actorId === info.ownerId) {
+    await interaction.reply({ content: 'Talep sahibi kendi biletini kapatamaz.', flags: MessageFlags.Ephemeral });
+    return;
+  }
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-  const member = await interaction.guild.members.fetch(interaction.user.id);
-  if (!canManageTicket(member, interaction.user.id, info)) {
-    await interaction.editReply('Bu talebi yalnızca talep sahibi veya yetkililer kapatabilir.');
+  const member = await interaction.guild.members.fetch(actorId);
+  if (!canManageTicket(member, actorId, info)) {
+    await interaction.editReply('Bu talebi yalnızca yetkililer kapatabilir.');
     return;
   }
-  try {
-    await interaction.channel.delete(`Talep kapatıldı: ${interaction.user.id}`);
-  } catch (error) {
-    console.error('Talep kanalı silinemedi:', error);
-    await interaction.editReply('Talep kanalı silinemedi. Botun Kanalları Yönet yetkisini kontrol edin.');
+  if (closing.has(channel.id)) {
+    await interaction.editReply('Bu bilet zaten kapatılıyor.');
     return;
   }
-  claimed.delete(interaction.channel.id);
+
+  if (interaction.customId !== CONFIRM_CLOSE_ID) {
+    await channel.send({
+      ...closeCard(`<@${actorId}> kapatma işlemini başlattı. Kanal ve mesaj geçmişi silinsin mi?`, true),
+      flags: MessageFlags.IsComponentsV2,
+    });
+    await interaction.editReply('Silme onayı kanala gönderildi.');
+    return;
+  }
+  if (interaction.message?.author.id !== interaction.client.user.id) {
+    await interaction.editReply('Bu silme onayı geçersiz.');
+    return;
+  }
+
+  closing.add(channel.id);
   try {
-    await interaction.editReply('Talep kapatıldı ve kanal silindi.');
-  } catch (error) {
-    // The channel may be gone before Discord can deliver the ephemeral reply.
-    console.error('Kapatma yanıtı gönderilemedi:', error);
+    await interaction.message.edit(closeCard(`<@${actorId}> onayladı. Kanal 3 saniye sonra silinecek.`));
+    await delay(3000);
+    try {
+      await channel.delete(`Talep kapatıldı: ${actorId}`);
+    } catch (error) {
+      console.error('Talep kanalı silinemedi:', error);
+      await interaction.message.edit(closeCard('Kanal silinemedi. Botun Kanalları Yönet yetkisini kontrol edip yeniden deneyin.', true));
+      await interaction.editReply('Talep kanalı silinemedi.');
+      return;
+    }
+    claimed.delete(channel.id);
+  } finally {
+    closing.delete(channel.id);
   }
 }
 
-module.exports = { data, execute, open, submit, claim, close, manageMembers, changeMember, buildPanel, PANEL_PREFIX, MODAL_PREFIX, CLOSE_ID, MEMBERS_ID, ADD_MEMBER_ID, REMOVE_MEMBER_ID };
+module.exports = { data, execute, open, submit, claim, close, manageMembers, changeMember, buildPanel, PANEL_PREFIX, MODAL_PREFIX, CLOSE_ID, CONFIRM_CLOSE_ID, MEMBERS_ID, ADD_MEMBER_ID, REMOVE_MEMBER_ID };

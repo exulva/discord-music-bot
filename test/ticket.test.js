@@ -526,11 +526,15 @@ test('başkasına ait açılış mesajı düzenlenmez', async () => {
   assert.equal(f.edits.length, 0);
 });
 
-function closeFixture({ actorId = userId, staff = false, manager = false, failDelete = false } = {}) {
+function closeFixture({ actorId = '888888888888888888', staff = true, manager = false, failDelete = false } = {}) {
   const replies = [];
   const deletions = [];
+  const sent = [];
+  const edits = [];
   const channel = {
+    id: '666666666666666666',
     topic: `lux-ticket:v1:open:${userId}:${roleId}`,
+    send: async payload => sent.push(payload),
     delete: async reason => { if (failDelete) throw new Error('delete failed'); deletions.push(reason); },
   };
   const member = {
@@ -538,40 +542,66 @@ function closeFixture({ actorId = userId, staff = false, manager = false, failDe
     permissions: new PermissionsBitField(manager ? PermissionFlagsBits.ManageChannels : 0n),
   };
   const interaction = {
-    channel, user: { id: actorId }, guild: { members: { fetch: async () => member } }, inGuild: () => true,
+    customId: ticket.CLOSE_ID, channel, user: { id: actorId }, client: { user: { id: botId } },
+    message: { author: { id: botId }, edit: async payload => edits.push(payload) },
+    guild: { members: { fetch: async () => member } }, inGuild: () => true,
     reply: async payload => replies.push(payload), deferReply: async payload => replies.push(payload), editReply: async payload => replies.push(payload),
   };
-  return { interaction, channel, replies, deletions };
+  return { interaction, channel, replies, deletions, sent, edits };
 }
 
-test('talep sahibi ve yetkili talebi kapattığında kanal silinir', async () => {
-  for (const settings of [{}, { actorId: '888888888888888888', staff: true }]) {
+test('yetkili kapatmaya basınca kanala onay kartı gönderilir ve kanal silinmez', async () => {
+  for (const settings of [{}, { staff: false, manager: true }]) {
     const f = closeFixture(settings);
+    f.channel.topic += `:${starterId}`;
     await ticket.close(f.interaction);
-    assert.equal(f.deletions.length, 1);
-    assert.match(f.replies[1], /kanal silindi/);
+    assert.equal(f.deletions.length, 0);
+    assert.equal(f.sent[0].flags, MessageFlags.IsComponentsV2);
+    const card = f.sent[0].components[0].toJSON();
+    assert.match(card.components[0].content, /Ticket Silme Onayı/);
+    assert.equal(card.components.at(-1).components[0].custom_id, ticket.CONFIRM_CLOSE_ID);
+    assert.match(f.replies[1], /onayı kanala gönderildi/);
   }
 });
 
-test('mesaj kimliği içeren yeni ticket da kapatılabilir', async () => {
+test('talep sahibi, yetkili olsa bile, ve yetkisiz üye iki düğmeyi de kullanamaz', async () => {
+  for (const settings of [{ actorId: userId }, { staff: false }]) {
+    for (const id of [ticket.CLOSE_ID, ticket.CONFIRM_CLOSE_ID]) {
+      const f = closeFixture(settings);
+      f.interaction.customId = id;
+      await ticket.close(f.interaction);
+      assert.equal(f.sent.length + f.edits.length + f.deletions.length, 0);
+      assert.match(JSON.stringify(f.replies), /kendi biletini kapatamaz|yalnızca yetkililer/);
+    }
+  }
+});
+
+test('onaydan 3 saniye sonra kanal bir kez silinir', async () => {
   const f = closeFixture();
-  f.channel.topic += `:${starterId}`;
+  f.interaction.customId = ticket.CONFIRM_CLOSE_ID;
+  let showCountdown;
+  const countdown = new Promise(resolve => { showCountdown = resolve; });
+  f.interaction.message.edit = async payload => { f.edits.push(payload); showCountdown(); };
+  const confirmation = ticket.close(f.interaction);
+  await countdown;
+  const startedAt = performance.now();
   await ticket.close(f.interaction);
+  assert.equal(f.deletions.length, 0);
+  assert.match(f.replies.at(-1), /zaten kapatılıyor/);
+  const card = f.edits[0].components[0].toJSON();
+  assert.match(card.components[1].content, /3 saniye/);
+  assert.equal(card.components.some(component => component.type === ComponentType.ActionRow), false);
+  await confirmation;
+  assert.ok(performance.now() - startedAt >= 2990);
   assert.equal(f.deletions.length, 1);
 });
 
-test('yetkisiz kullanıcı talebi kapatamaz', async () => {
-  const f = closeFixture({ actorId: '888888888888888888' });
+test('kanal silinemediğinde onay düğmesi geri gelir', async t => {
+  const f = closeFixture({ failDelete: true });
+  f.interaction.customId = ticket.CONFIRM_CLOSE_ID;
+  t.mock.method(console, 'error', () => {});
   await ticket.close(f.interaction);
   assert.equal(f.deletions.length, 0);
-  assert.match(f.replies[1], /yalnızca/);
-});
-
-test('kanal silinemediğinde başarısızlık bildirilir', async () => {
-  const f = closeFixture({ failDelete: true });
-  const originalError = console.error;
-  console.error = () => {};
-  try { await ticket.close(f.interaction); } finally { console.error = originalError; }
-  assert.equal(f.deletions.length, 0);
-  assert.match(f.replies[1], /silinemedi/);
+  assert.match(f.replies.at(-1), /silinemedi/);
+  assert.equal(f.edits.at(-1).components[0].toJSON().components.at(-1).components[0].custom_id, ticket.CONFIRM_CLOSE_ID);
 });

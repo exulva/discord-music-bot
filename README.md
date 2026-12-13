@@ -129,7 +129,13 @@ Panel, sunucudaki baslik_destek, ticket_soru ve ticket_simgesi adlı özel emoji
 
 <!-- coderabbit-ai-generated-section:v1:4f3f536b5e3e89120fa646a3aa9983958bf763a3e8223ee2bfbf793eedb5aec3 -->
 
-Kullanıcı kategoriyi seçince açılan formda durumunu en az 5 karakterle anlatır. Talep kanalındaki kartta açıklama ve kategori gösterilir, seçilen yetkili rolü etiketlenir. Talebi açan dışında ilk mesajı yazan kişi kartta üstlenen olarak kaydedilir; bot mesajları dikkate alınmaz. Talep sahibi veya yetkili Üyeleri Yönet düğmesiyle üyelerin kanalı görme erişimini değiştirebilir; mesaj gönderme yetkisi sunucudaki diğer izinlerine bağlıdır. Kullanıcının aynı anda bir açık talebi olabilir. Talep sahibi veya yetkili Bileti Kapat düğmesine bastığında kanal ve içindeki geçmiş silinir.
+Kullanıcı kategoriyi seçince açılan formda durumunu en az 5 karakterle anlatır. Talep kanalındaki kartta açıklama ve kategori gösterilir, seçilen yetkili rolü etiketlenir. Talebi açan dışında ilk mesajı yazan kişi kartta üstlenen olarak kaydedilir; bot mesajları dikkate alınmaz. Talep sahibi veya yetkili Üyeleri Yönet düğmesiyle üyelerin kanalı görme erişimini değiştirebilir; mesaj gönderme yetkisi sunucudaki diğer izinlerine bağlıdır. Kullanıcının aynı anda bir açık talebi olabilir. <!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:77c8be0a12de15d736cd45bd0e823f96e590394215bbc002f808bba611130d36 -->
+
+Talep sahibi kendi biletini kapatamaz. Yetkili Bileti Kapat düğmesine basınca kanala silme onayı gönderilir. Yetkili Onayla ve Sil düğmesine bastıktan 3 saniye sonra kanal ve mesaj geçmişi silinir.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

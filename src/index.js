@@ -35,7 +35,7 @@ client.on(Events.InteractionCreate, async interaction => {
       await ticket.changeMember(interaction);
     } else if (interaction.isButton() && interaction.customId === ticket.MEMBERS_ID) {
       await ticket.manageMembers(interaction);
-    } else if (interaction.isButton() && interaction.customId === ticket.CLOSE_ID) {
+    } else if (interaction.isButton() && [ticket.CLOSE_ID, ticket.CONFIRM_CLOSE_ID].includes(interaction.customId)) {
       await ticket.close(interaction);
     }
   } catch (error) {
