@@ -465,14 +465,10 @@ async function close(interaction) {
     return;
   }
   const { id: actorId } = interaction.user;
-  if (actorId === info.ownerId) {
-    await interaction.reply({ content: 'Talep sahibi kendi biletini kapatamaz.', flags: MessageFlags.Ephemeral });
-    return;
-  }
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const member = await interaction.guild.members.fetch(actorId);
   if (!canManageTicket(member, actorId, info)) {
-    await interaction.editReply('Bu talebi yalnızca yetkililer kapatabilir.');
+    await interaction.editReply('Bu talebi yalnızca talep sahibi veya yetkililer kapatabilir.');
     return;
   }
   if (closing.has(channel.id)) {

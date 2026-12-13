@@ -550,8 +550,8 @@ function closeFixture({ actorId = '888888888888888888', staff = true, manager = 
   return { interaction, channel, replies, deletions, sent, edits };
 }
 
-test('yetkili kapatmaya basınca kanala onay kartı gönderilir ve kanal silinmez', async () => {
-  for (const settings of [{}, { staff: false, manager: true }]) {
+test('talep sahibi veya yetkili kapatmaya basınca kanal silinmeden onay istenir', async () => {
+  for (const settings of [{}, { staff: false, manager: true }, { actorId: userId, staff: false }]) {
     const f = closeFixture(settings);
     f.channel.topic += `:${starterId}`;
     await ticket.close(f.interaction);
@@ -564,20 +564,18 @@ test('yetkili kapatmaya basınca kanala onay kartı gönderilir ve kanal silinme
   }
 });
 
-test('talep sahibi, yetkili olsa bile, ve yetkisiz üye iki düğmeyi de kullanamaz', async () => {
-  for (const settings of [{ actorId: userId }, { staff: false }]) {
-    for (const id of [ticket.CLOSE_ID, ticket.CONFIRM_CLOSE_ID]) {
-      const f = closeFixture(settings);
-      f.interaction.customId = id;
-      await ticket.close(f.interaction);
-      assert.equal(f.sent.length + f.edits.length + f.deletions.length, 0);
-      assert.match(JSON.stringify(f.replies), /kendi biletini kapatamaz|yalnızca yetkililer/);
-    }
+test('talep sahibi olmayan yetkisiz üye iki düğmeyi de kullanamaz', async () => {
+  for (const id of [ticket.CLOSE_ID, ticket.CONFIRM_CLOSE_ID]) {
+    const f = closeFixture({ staff: false });
+    f.interaction.customId = id;
+    await ticket.close(f.interaction);
+    assert.equal(f.sent.length + f.edits.length + f.deletions.length, 0);
+    assert.match(f.replies.at(-1), /yalnızca talep sahibi veya yetkililer/);
   }
 });
 
-test('onaydan 3 saniye sonra kanal bir kez silinir', async () => {
-  const f = closeFixture();
+test('talep sahibinin onayından 3 saniye sonra kanal bir kez silinir', async () => {
+  const f = closeFixture({ actorId: userId, staff: false });
   f.interaction.customId = ticket.CONFIRM_CLOSE_ID;
   let showCountdown;
   const countdown = new Promise(resolve => { showCountdown = resolve; });

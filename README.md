@@ -133,7 +133,13 @@ Kullanıcı kategoriyi seçince açılan formda durumunu en az 5 karakterle anla
 
 <!-- coderabbit-ai-generated-section:v1:77c8be0a12de15d736cd45bd0e823f96e590394215bbc002f808bba611130d36 -->
 
-Talep sahibi kendi biletini kapatamaz. Yetkili Bileti Kapat düğmesine basınca kanala silme onayı gönderilir. Yetkili Onayla ve Sil düğmesine bastıktan 3 saniye sonra kanal ve mesaj geçmişi silinir.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:bfbf17f0846315b481e9fc04db1e56d5550e3f5a85d3d584fd3ffd070548b782 -->
+
+Talep sahibi veya yetkili Bileti Kapat düğmesine basınca kanala silme onayı gönderilir. Talep sahibi veya yetkili Onayla ve Sil düğmesine bastıktan 3 saniye sonra kanal ve mesaj geçmişi silinir.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
