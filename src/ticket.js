@@ -4,14 +4,19 @@ const {
   ButtonStyle,
   ChannelType,
   ContainerBuilder,
+  EmbedBuilder,
   MessageFlags,
+  ModalBuilder,
   PermissionFlagsBits,
   SeparatorSpacingSize,
   SlashCommandBuilder,
   StringSelectMenuBuilder,
+  TextInputBuilder,
+  TextInputStyle,
 } = require('discord.js');
 
 const PANEL_PREFIX = 'lux-ticket:open:';
+const MODAL_PREFIX = 'lux-ticket:submit:';
 const CLOSE_ID = 'lux-ticket:close';
 const TOPIC_PREFIX = 'lux-ticket:v1:';
 const inProgress = new Set();
@@ -19,6 +24,7 @@ const requiredPermissions = [
   PermissionFlagsBits.ViewChannel,
   PermissionFlagsBits.SendMessages,
   PermissionFlagsBits.ReadMessageHistory,
+  PermissionFlagsBits.EmbedLinks,
   PermissionFlagsBits.ManageChannels,
   PermissionFlagsBits.ManageRoles,
 ];
@@ -41,6 +47,11 @@ function panelId(roleId, categoryId) {
 function parsePanelId(id) {
   const match = /^lux-ticket:open:(\d{17,20}):(0|\d{17,20})$/.exec(id);
   return match ? { roleId: match[1], categoryId: match[2] === '0' ? null : match[2] } : null;
+}
+
+function parseModalId(id) {
+  const match = /^lux-ticket:submit:(\d{17,20}):(0|\d{17,20}):(oneri|diger)$/.exec(id);
+  return match ? { roleId: match[1], categoryId: match[2] === '0' ? null : match[2], selection: match[3] } : null;
 }
 
 function parseTopic(topic) {
@@ -110,7 +121,7 @@ async function execute(interaction) {
   const bot = await interaction.guild.members.fetchMe();
   const targetPermissions = category ? category.permissionsFor(bot) : bot.permissions;
   if (!targetPermissions?.has(requiredPermissions)) {
-    await interaction.editReply('Botun talep kanalları için Kanalları Yönet, Rolleri Yönet, Kanalı Görüntüle, Mesaj Gönder ve Mesaj Geçmişini Oku yetkilerine ihtiyacı var.');
+    await interaction.editReply('Botun talep kanalları için Kanalları Yönet, Rolleri Yönet, Kanalı Görüntüle, Mesaj Gönder, Bağlantı Yerleştir ve Mesaj Geçmişini Oku yetkilerine ihtiyacı var.');
     return;
   }
   const { container, missing } = await buildPanel(interaction.guild, role.id, category?.id);
@@ -131,6 +142,33 @@ async function open(interaction) {
     await interaction.reply({ content: 'Bu kategori kaldırıldı. Bir yetkili yeni destek paneli oluşturmalı.', flags: MessageFlags.Ephemeral });
     return;
   }
+  const input = new TextInputBuilder()
+    .setCustomId('durum')
+    .setLabel('Durumunuzu anlatınız')
+    .setPlaceholder('Ne olduğunu kısaca yazınız (en az 5 karakter).')
+    .setStyle(TextInputStyle.Paragraph)
+    .setMinLength(5)
+    .setMaxLength(1000)
+    .setRequired(true);
+  const modal = new ModalBuilder()
+    .setCustomId(`${MODAL_PREFIX}${panel.roleId}:${panel.categoryId || '0'}:${interaction.values[0]}`)
+    .setTitle('Lux Technologies Destek')
+    .addComponents(new ActionRowBuilder().addComponents(input));
+  await interaction.showModal(modal);
+}
+
+async function submit(interaction) {
+  const panel = parseModalId(interaction.customId);
+  if (!interaction.inGuild() || !panel || !Object.hasOwn(categories, panel.selection)) {
+    await interaction.reply({ content: 'Bu destek formu geçersiz.', flags: MessageFlags.Ephemeral });
+    return;
+  }
+  const description = interaction.fields.getTextInputValue('durum').trim();
+  if (Array.from(description).length < 5 || description.length > 1000) {
+    await interaction.reply({ content: 'Durumunuzu en az 5 karakterle anlatın ve formu yeniden açın.', flags: MessageFlags.Ephemeral });
+    return;
+  }
+  const selected = categories[panel.selection];
   const key = `${interaction.guild.id}:${interaction.user.id}`;
   if (inProgress.has(key)) {
     await interaction.reply({ content: 'Talebiniz oluşturuluyor, lütfen bekleyin.', flags: MessageFlags.Ephemeral });
@@ -156,7 +194,11 @@ async function open(interaction) {
     }
     const targetPermissions = parent ? parent.permissionsFor(bot) : bot.permissions;
     if (!targetPermissions?.has(requiredPermissions)) {
-      await interaction.editReply('Botun talep kategorisinde Kanalları Yönet, Rolleri Yönet, Kanalı Görüntüle, Mesaj Gönder ve Mesaj Geçmişini Oku yetkilerine ihtiyacı var.');
+      await interaction.editReply('Botun talep kategorisinde Kanalları Yönet, Rolleri Yönet, Kanalı Görüntüle, Mesaj Gönder, Bağlantı Yerleştir ve Mesaj Geçmişini Oku yetkilerine ihtiyacı var.');
+      return;
+    }
+    if (!role.mentionable && !targetPermissions.has(PermissionFlagsBits.MentionEveryone)) {
+      await interaction.editReply('Yetkili rolünü etiketlemek için rolün etiketlenebilir olması veya botun @everyone etiketleme yetkisi gerekir.');
       return;
     }
     const channel = await interaction.guild.channels.create({
@@ -173,11 +215,18 @@ async function open(interaction) {
       reason: `Lux Technologies destek talebi: ${selected.label}`,
     });
     const button = new ButtonBuilder().setCustomId(CLOSE_ID).setLabel('Talebi Kapat').setStyle(ButtonStyle.Danger);
+    const embed = new EmbedBuilder()
+      .setColor(0x3b82f6)
+      .setTitle(`Lux Technologies • ${selected.label}`)
+      .setDescription(description)
+      .addFields({ name: 'Talebi açan', value: `<@${interaction.user.id}>` })
+      .setTimestamp();
     try {
       await channel.send({
-        content: `<@${interaction.user.id}> **Lux Technologies • ${selected.label}**\nTalebinizi aşağıya yazın, yetkililerimiz en kısa sürede yardımcı olacaktır.`,
+        content: `<@${interaction.user.id}> <@&${role.id}>`,
+        embeds: [embed],
         components: [new ActionRowBuilder().addComponents(button)],
-        allowedMentions: { parse: [], users: [interaction.user.id] },
+        allowedMentions: { parse: [], users: [interaction.user.id], roles: [role.id] },
       });
     } catch (error) {
       console.error('Talep açılış mesajı gönderilemedi:', error);
@@ -209,24 +258,19 @@ async function close(interaction) {
     await interaction.editReply('Bu talebi yalnızca talep sahibi veya yetkililer kapatabilir.');
     return;
   }
-  await interaction.channel.permissionOverwrites.edit(info.ownerId, { ViewChannel: false });
   try {
-    await interaction.channel.setTopic(topic('closed', info.ownerId, info.roleId));
+    await interaction.channel.delete(`Talep kapatıldı: ${interaction.user.id}`);
   } catch (error) {
-    try {
-      await interaction.channel.permissionOverwrites.edit(info.ownerId, { ViewChannel: true });
-    } catch (rollbackError) {
-      console.error('Talep erişimi geri yüklenemedi:', rollbackError);
-    }
-    throw error;
+    console.error('Talep kanalı silinemedi:', error);
+    await interaction.editReply('Talep kanalı silinemedi. Botun Kanalları Yönet yetkisini kontrol edin.');
+    return;
   }
-  await interaction.editReply('Talep kapatıldı. Kanal yetkililer için saklanıyor.');
   try {
-    await interaction.channel.setName(`kapali-${info.ownerId}`);
-    await interaction.channel.send({ content: 'Bu talep kapatıldı. Yetkililer geçmişi inceleyebilir.', allowedMentions: { parse: [] } });
+    await interaction.editReply('Talep kapatıldı ve kanal silindi.');
   } catch (error) {
-    console.error('Kapalı talep güncellenemedi:', error);
+    // The channel may be gone before Discord can deliver the ephemeral reply.
+    console.error('Kapatma yanıtı gönderilemedi:', error);
   }
 }
 
-module.exports = { data, execute, open, close, buildPanel, PANEL_PREFIX, CLOSE_ID };
+module.exports = { data, execute, open, submit, close, buildPanel, PANEL_PREFIX, MODAL_PREFIX, CLOSE_ID };

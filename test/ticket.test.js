@@ -9,12 +9,13 @@ const roleId = '333333333333333333';
 const categoryId = '444444444444444444';
 const botId = '555555555555555555';
 const panelId = `${ticket.PANEL_PREFIX}${roleId}:${categoryId}`;
+const modalId = `${ticket.MODAL_PREFIX}${roleId}:${categoryId}:oneri`;
 const botPermissions = new PermissionsBitField([
   PermissionFlagsBits.ManageChannels, PermissionFlagsBits.ManageRoles, PermissionFlagsBits.ViewChannel,
-  PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory,
+  PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.EmbedLinks,
 ]);
 
-function fixture({ existing = [], role = { id: roleId }, botPerms = botPermissions, isGuild = true } = {}) {
+function fixture({ existing = [], role = { id: roleId, mentionable: true }, botPerms = botPermissions, isGuild = true, description = 'Sorunumu anlatıyorum' } = {}) {
   const replies = [];
   const created = [];
   const sent = [];
@@ -32,8 +33,9 @@ function fixture({ existing = [], role = { id: roleId }, botPerms = botPermissio
     },
   };
   const interaction = {
-    customId: panelId,
+    customId: modalId,
     values: ['oneri'],
+    fields: { getTextInputValue: () => description },
     user: { id: userId },
     guild,
     inGuild: () => isGuild,
@@ -66,10 +68,32 @@ test('panel istenen özel emojileri ve iki kategoriyi içerir, bağlantı düğm
 test('eski panellerde kaldırılan kategoriler yeni talep oluşturmaz', async () => {
   for (const value of ['itiraz', 'hata']) {
     const f = fixture();
+    f.interaction.customId = panelId;
     f.interaction.values = [value];
     await ticket.open(f.interaction);
     assert.equal(f.created.length, 0);
     assert.match(f.replies[0].content, /kategori kaldırıldı/);
+  }
+});
+
+test('kategori seçimi en az beş karakter isteyen formu açar', async () => {
+  const f = fixture();
+  f.interaction.customId = panelId;
+  let modal;
+  f.interaction.showModal = async value => { modal = value.toJSON(); };
+  await ticket.open(f.interaction);
+  assert.equal(modal.custom_id, modalId);
+  assert.equal(modal.components[0].components[0].label, 'Durumunuzu anlatınız');
+  assert.equal(modal.components[0].components[0].min_length, 5);
+  assert.equal(f.created.length, 0);
+});
+
+test('beş karakterden kısa veya yalnızca boşluk içeren form talep açmaz', async () => {
+  for (const description of ['abc', '     ', '  dört  ']) {
+    const f = fixture({ description });
+    await ticket.submit(f.interaction);
+    assert.equal(f.created.length, 0);
+    assert.match(f.replies[0].content, /en az 5 karakter/);
   }
 });
 
@@ -112,9 +136,9 @@ test('seçilen kategori kısmi veri olsa da sunucudan alınarak kontrol edilir',
   assert.equal(f.sent.length, 1);
 });
 
-test('talep özel izinlerle açılır ve yalnızca talep sahibini etiketler', async () => {
+test('talep özel izinlerle açılır, açıklamayı embedde gösterir ve yetkiliyi etiketler', async () => {
   const f = fixture();
-  await ticket.open(f.interaction);
+  await ticket.submit(f.interaction);
   assert.equal(f.created.length, 1);
   const options = f.created[0];
   assert.equal(options.type, ChannelType.GuildText);
@@ -122,7 +146,9 @@ test('talep özel izinlerle açılır ve yalnızca talep sahibini etiketler', as
   assert.equal(options.topic, `lux-ticket:v1:open:${userId}:${roleId}`);
   assert.deepEqual(options.permissionOverwrites[0], { id: guildId, deny: [PermissionFlagsBits.ViewChannel] });
   assert.deepEqual(options.permissionOverwrites.slice(1).map(item => item.id), [userId, roleId, botId]);
-  assert.deepEqual(f.sent[0].allowedMentions, { parse: [], users: [userId] });
+  assert.deepEqual(f.sent[0].allowedMentions, { parse: [], users: [userId], roles: [roleId] });
+  assert.equal(f.sent[0].content, `<@${userId}> <@&${roleId}>`);
+  assert.equal(f.sent[0].embeds[0].toJSON().description, 'Sorunumu anlatıyorum');
   assert.equal(f.sent[0].components[0].toJSON().components[0].custom_id, ticket.CLOSE_ID);
   assert.match(f.replies[1], /oluşturuldu/);
 });
@@ -130,14 +156,14 @@ test('talep özel izinlerle açılır ve yalnızca talep sahibini etiketler', as
 test('açık bir talebi olan kullanıcıya ikinci kanal açılmaz', async () => {
   const existing = { topic: `lux-ticket:v1:open:${userId}:${roleId}`, toString: () => '<#existing>' };
   const f = fixture({ existing: [existing] });
-  await ticket.open(f.interaction);
+  await ticket.submit(f.interaction);
   assert.equal(f.created.length, 0);
   assert.match(f.replies[1], /zaten açık/i);
 });
 
 test('kapanmış talep yeni talep açılmasını engellemez', async () => {
   const f = fixture({ existing: [{ topic: `lux-ticket:v1:closed:${userId}:${roleId}` }] });
-  await ticket.open(f.interaction);
+  await ticket.submit(f.interaction);
   assert.equal(f.created.length, 1);
 });
 
@@ -153,10 +179,10 @@ test('eşzamanlı talepler aynı kullanıcıya iki kanal açmaz', async () => {
     await gate;
     return f.channel;
   };
-  const first = ticket.open(f.interaction);
+  const first = ticket.submit(f.interaction);
   await reached;
   const second = fixture();
-  await ticket.open(second.interaction);
+  await ticket.submit(second.interaction);
   assert.equal(second.created.length, 0);
   assert.match(second.replies[0].content, /oluşturuluyor/);
   release();
@@ -172,7 +198,7 @@ test('açılış mesajı başarısızsa yeni kanal temizlenir', async () => {
   const originalError = console.error;
   console.error = () => {};
   try {
-    await ticket.open(f.interaction);
+    await ticket.submit(f.interaction);
   } finally {
     console.error = originalError;
   }
@@ -188,20 +214,31 @@ test('geçersiz panel, eksik rol ve eksik bot yetkisi kanal oluşturmaz', async 
   ]) {
     const f = fixture(settings.options);
     settings.change?.(f);
-    await ticket.open(f.interaction);
+    await ticket.submit(f.interaction);
     assert.equal(f.created.length, 0);
   }
 });
 
-function closeFixture({ actorId = userId, staff = false, manager = false, failTopic = false } = {}) {
+test('etiketlenemeyen rol için bot yetkisi yoksa talep açılmaz', async () => {
+  const f = fixture({ role: { id: roleId, mentionable: false } });
+  await ticket.submit(f.interaction);
+  assert.equal(f.created.length, 0);
+  assert.match(f.replies[1], /etiketlenebilir/);
+});
+
+test('botun everyone yetkisi varsa etiketlenemeyen rol için talep açılır', async () => {
+  const perms = new PermissionsBitField(botPermissions).add(PermissionFlagsBits.MentionEveryone);
+  const f = fixture({ role: { id: roleId, mentionable: false }, botPerms: perms });
+  await ticket.submit(f.interaction);
+  assert.equal(f.created.length, 1);
+});
+
+function closeFixture({ actorId = userId, staff = false, manager = false, failDelete = false } = {}) {
   const replies = [];
-  const edits = [];
+  const deletions = [];
   const channel = {
     topic: `lux-ticket:v1:open:${userId}:${roleId}`,
-    permissionOverwrites: { edit: async (id, value) => edits.push([id, value]) },
-    setTopic: async value => { if (failTopic) throw new Error('topic failed'); channel.topic = value; },
-    setName: async value => { channel.name = value; },
-    send: async () => {},
+    delete: async reason => { if (failDelete) throw new Error('delete failed'); deletions.push(reason); },
   };
   const member = {
     roles: { cache: new Map(staff ? [[roleId, {}]] : []) },
@@ -211,29 +248,30 @@ function closeFixture({ actorId = userId, staff = false, manager = false, failTo
     channel, user: { id: actorId }, guild: { members: { fetch: async () => member } }, inGuild: () => true,
     reply: async payload => replies.push(payload), deferReply: async payload => replies.push(payload), editReply: async payload => replies.push(payload),
   };
-  return { interaction, channel, replies, edits };
+  return { interaction, channel, replies, deletions };
 }
 
-test('talep sahibi ve yetkili talebi kapatabilir; geçmiş kanalda kalır', async () => {
+test('talep sahibi ve yetkili talebi kapattığında kanal silinir', async () => {
   for (const settings of [{}, { actorId: '888888888888888888', staff: true }]) {
     const f = closeFixture(settings);
     await ticket.close(f.interaction);
-    assert.deepEqual(f.edits, [[userId, { ViewChannel: false }]]);
-    assert.equal(f.channel.topic, `lux-ticket:v1:closed:${userId}:${roleId}`);
-    assert.equal(f.channel.name, `kapali-${userId}`);
-    assert.match(f.replies[1], /yetkililer için saklanıyor/);
+    assert.equal(f.deletions.length, 1);
+    assert.match(f.replies[1], /kanal silindi/);
   }
 });
 
 test('yetkisiz kullanıcı talebi kapatamaz', async () => {
   const f = closeFixture({ actorId: '888888888888888888' });
   await ticket.close(f.interaction);
-  assert.equal(f.edits.length, 0);
+  assert.equal(f.deletions.length, 0);
   assert.match(f.replies[1], /yalnızca/);
 });
 
-test('kapatma kaydı başarısızsa kullanıcının erişimi geri yüklenir', async () => {
-  const f = closeFixture({ failTopic: true });
-  await assert.rejects(ticket.close(f.interaction), /topic failed/);
-  assert.deepEqual(f.edits, [[userId, { ViewChannel: false }], [userId, { ViewChannel: true }]]);
+test('kanal silinemediğinde başarısızlık bildirilir', async () => {
+  const f = closeFixture({ failDelete: true });
+  const originalError = console.error;
+  console.error = () => {};
+  try { await ticket.close(f.interaction); } finally { console.error = originalError; }
+  assert.equal(f.deletions.length, 0);
+  assert.match(f.replies[1], /silinemedi/);
 });

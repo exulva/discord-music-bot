@@ -21,6 +21,8 @@ client.on(Events.InteractionCreate, async interaction => {
       else if (interaction.commandName === ticket.data.name) await ticket.execute(interaction);
     } else if (interaction.isStringSelectMenu() && interaction.customId.startsWith(ticket.PANEL_PREFIX)) {
       await ticket.open(interaction);
+    } else if (interaction.isModalSubmit() && interaction.customId.startsWith(ticket.MODAL_PREFIX)) {
+      await ticket.submit(interaction);
     } else if (interaction.isButton() && interaction.customId === ticket.CLOSE_ID) {
       await ticket.close(interaction);
     }

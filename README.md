@@ -101,11 +101,23 @@ Tokeni artık göremiyorsanız Discord Developer Portal'da sıfırlayıp yenisin
 
 Sunucu yöneticisi, panelin görünmesini istediği kanalda /destek-paneli komutunu çalıştırır. Zorunlu yetkili seçeneği talepleri görecek rolü, isteğe bağlı kategori seçeneği ise talep kanallarının açılacağı Discord kategorisini belirler.
 
-Botun hedef kategoride Kanalları Yönet, Rolleri Yönet, Kanalı Görüntüle, Mesaj Gönder ve Mesaj Geçmişini Oku yetkileri gerekir. Herkes rolü yetkili rolü olarak seçilemez. Talep kanalı yalnızca talep sahibi, seçilen yetkili rolü ve bot için açılır; Discord yöneticileri kanal izinlerini aşabilir.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c4812cb1830496e5629b7981f4ba91d3660410b4493ff3139b80cc0e7876f854 -->
+
+Botun hedef kategoride Kanalları Yönet, Rolleri Yönet, Kanalı Görüntüle, Mesaj Gönder, Bağlantı Yerleştir ve Mesaj Geçmişini Oku yetkileri gerekir. Yetkili rolü etiketlenebilir olmalı veya botun @everyone etiketleme yetkisi bulunmalıdır. Herkes rolü yetkili rolü olarak seçilemez. Talep kanalı yalnızca talep sahibi, seçilen yetkili rolü ve bot için açılır; Discord yöneticileri kanal izinlerini aşabilir.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Panel, sunucudaki baslik_destek, ticket_soru ve ticket_simgesi adlı özel emojileri kullanır. Bulunamayan emojiler için geçici simgeler kullanılır ve komutu kullanan yöneticiye bilgi verilir. Panelde web sitesi bağlantısı yoktur.
 
-Kullanıcı menüden kategori seçtiğinde bir talep açılır. Kullanıcının aynı anda bir açık talebi olabilir. Talep sahibi veya yetkili, kanal içindeki Talebi Kapat düğmesiyle talebi kapatabilir. Kapalı kanal ve geçmişi yetkililer için saklanır.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:bb12be0f3ce253048a657c77325e6511499e15e45e05f8716152257bd37dda93 -->
+
+Kullanıcı kategoriyi seçince açılan formda durumunu en az 5 karakterle anlatır. Talep kanalında açıklama embed olarak gösterilir ve seçilen yetkili rolü etiketlenir. Kullanıcının aynı anda bir açık talebi olabilir. Talep sahibi veya yetkili Talebi Kapat düğmesine bastığında kanal ve içindeki geçmiş silinir.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Test
 
