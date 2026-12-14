@@ -51,68 +51,19 @@ function fixture() {
   return { client, channel, messages, events, scheduler, addMessage, permissions };
 }
 
-test('sunucudaki active_lux ve lux_logo emojileri durum kartında kullanılır', async () => {
+test('istenen emojiler açılış, güncelleme ve kapanış kartlarında kullanılır', async () => {
   const f = fixture();
-  const requestedExtensions = [];
-  let fetchCount = 0;
-  f.channel.guild.emojis.fetch = async () => { fetchCount++; return new Collection([
-    ['1', { id: '123456789012345671', name: 'active_lux', available: true, animated: true }],
-    ['2', { id: '123456789012345672', name: 'lux_logo', available: true, animated: false,
-      imageURL: options => { requestedExtensions.push(options.extension); return 'https://cdn.discordapp.com/emojis/123456789012345672.png'; } }],
-  ]); };
+  // Belirli emoji kimlikleri için sunucu emoji listesine ihtiyaç duyulmaz.
+  f.channel.guild.emojis.fetch = async () => { throw new Error('emoji lookup should not be required'); };
   const status = new SystemStatus(f.client, { scheduler: f.scheduler });
   await status.start();
-  assert.equal(f.messages[0].embeds[0].description, '<a:active_lux:123456789012345671> Sistem başarıyla başlatıldı!');
-  assert.equal(f.messages[0].embeds[0].author.icon_url, 'https://cdn.discordapp.com/emojis/123456789012345672.png');
-  assert.deepEqual(requestedExtensions, ['png']);
+  assert.equal(f.messages[0].embeds[0].description, '<a:active_lux:1582062390584021032> Sistem başarıyla başlatıldı!');
+  assert.equal(f.messages[0].embeds[0].author.icon_url, 'https://cdn.discordapp.com/emojis/1580703247981871305.png');
   await status.publish('active');
-  assert.match(f.messages[0].embeds[0].description, /^<a:active_lux:123456789012345671>/);
+  assert.equal(f.messages[0].embeds[0].description, '<a:active_lux:1582062390584021032> Sistem çalışıyor.');
   await status.stop();
   assert.equal(f.messages[0].embeds[0].description, '🔴 Sistem kapatılıyor.');
-  assert.equal(f.messages[0].embeds[0].author.icon_url, 'https://cdn.discordapp.com/emojis/123456789012345672.png');
-  assert.equal(fetchCount, 2);
-  assert.equal(f.messages.length, 1);
-});
-
-test('emoji listesi alınamazsa durum mesajı varsayılan simgeyle çalışmaya devam eder', async t => {
-  const f = fixture();
-  f.channel.guild.emojis.fetch = async () => { throw new Error('unavailable'); };
-  t.mock.method(console, 'error', () => {});
-  const status = new SystemStatus(f.client, { scheduler: f.scheduler });
-  await status.start();
-  assert.match(f.messages[0].embeds[0].description, /^🟢/);
-  assert.equal(f.messages[0].embeds[0].author.name, 'LUX TECHNOLOGIES');
-});
-
-test('hareketli logo ve sabit aktif emojisi doğru biçimde kullanılır', async () => {
-  const f = fixture();
-  f.channel.guild.emojis.fetch = async () => new Collection([
-    ['1', { id: '123456789012345671', name: 'active_lux', available: true, animated: false }],
-    ['2', { id: '123456789012345672', name: 'lux_logo', available: true, animated: true,
-      imageURL: options => `https://cdn.discordapp.com/emojis/123456789012345672.${options.extension}` }],
-  ]);
-  const status = new SystemStatus(f.client, { scheduler: f.scheduler });
-  await status.start();
-  assert.match(f.messages[0].embeds[0].description, /^<:active_lux:123456789012345671>/);
-  assert.equal(f.messages[0].embeds[0].author.icon_url, 'https://cdn.discordapp.com/emojis/123456789012345672.gif');
-});
-
-test('emoji bilgileri beklenirken önceki durum kartı kanalda kalır', async () => {
-  const f = fixture();
-  const status = new SystemStatus(f.client, { scheduler: f.scheduler });
-  await status.start();
-  const old = f.messages[0];
-  let release;
-  let reached;
-  const gate = new Promise(resolve => { release = resolve; });
-  const fetching = new Promise(resolve => { reached = resolve; });
-  f.channel.guild.emojis.fetch = async () => { reached(); await gate; return new Collection(); };
-  const next = status.publish('active');
-  await fetching;
-  assert.equal(f.messages.includes(old), true);
-  release();
-  await next;
-  assert.equal(f.messages.includes(old), false);
+  assert.equal(f.messages[0].embeds[0].author.icon_url, 'https://cdn.discordapp.com/emojis/1580703247981871305.png');
   assert.equal(f.messages.length, 1);
 });
 

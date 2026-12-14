@@ -159,7 +159,13 @@ Talep sahibi veya yetkili Bileti Kapat düğmesine basınca kanala silme onayı 
 
 <!-- coderabbit-ai-generated-section:v1:f67d947db9b2ec00562b066645990ab176c332adda174f4659a4c1ed7d50d091 -->
 
-Bot açılışta ve çalışırken her 15 dakikada bir, varsayılan 1580929484134289479 kanalına durum kartı gönderir. Kartın başlığında sunucudaki lux_logo emojisi, aktif durumunda active_lux emojisi kullanılır; bulunamazlarsa varsayılan görünüm gösterilir. Önce yalnızca bu botun önceki sistem durumu kartları silinir.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d36c27cca731a22fedac2cf8f3ad86e63e8b66c2a877d66825a605fd9cb1c1b6 -->
+
+Bot açılışta ve çalışırken her 15 dakikada bir, varsayılan 1580929484134289479 kanalına durum kartı gönderir. Kartın başlığında belirtilen loogo emojisi, aktif durumunda belirtilen hareketli active_lux emojisi kullanılır. Önce yalnızca bu botun önceki sistem durumu kartları silinir.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 --> Botun bu kanalı görüntüleme, mesaj gönderme, mesaj geçmişini okuma ve bağlantı yerleştirme yetkilerine ihtiyacı vardır. SYSTEM_STATUS_CHANNEL_ID ortam değişkeniyle kanal değiştirilebilir.
 

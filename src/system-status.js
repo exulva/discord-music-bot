@@ -3,6 +3,8 @@ const { EmbedBuilder, PermissionFlagsBits } = require('discord.js');
 const DEFAULT_CHANNEL_ID = '1580929484134289479';
 const STATUS_MARKER = 'LUX TECHNOLOGIES • Sistem Durumu';
 const INTERVAL_MS = 15 * 60 * 1000;
+const ACTIVE_EMOJI = '<a:active_lux:1582062390584021032>';
+const LOGO_URL = 'https://cdn.discordapp.com/emojis/1580703247981871305.png';
 const requiredPermissions = [
   PermissionFlagsBits.ViewChannel,
   PermissionFlagsBits.SendMessages,
@@ -18,7 +20,6 @@ class SystemStatus {
     this.scheduler = scheduler;
     this.queue = Promise.resolve();
     this.knownMessages = null;
-    this.knownEmojis = null;
     this.timer = null;
     this.started = false;
   }
@@ -54,24 +55,11 @@ class SystemStatus {
     try {
       const closing = kind === 'closing';
       const opening = kind === 'opening';
-      let emojis = this.knownEmojis || channel.guild.emojis.cache;
-      if (!closing) {
-        try {
-          emojis = await channel.guild.emojis.fetch();
-          this.knownEmojis = emojis;
-        } catch (error) {
-          console.error('Sistem durumu emojileri alınamadı:', error);
-        }
-      }
-      const activeEmoji = emojis?.find(emoji => emoji.name === 'active_lux' && emoji.available !== false);
-      const logoEmoji = emojis?.find(emoji => emoji.name === 'lux_logo' && emoji.available !== false);
-      const activeIcon = activeEmoji ? `<${activeEmoji.animated ? 'a' : ''}:${activeEmoji.name}:${activeEmoji.id}>` : '🟢';
-      const logoURL = logoEmoji?.imageURL({ extension: logoEmoji.animated ? 'gif' : 'png' });
       const embed = new EmbedBuilder()
         .setColor(closing ? 0xed4245 : 0x2ecc71)
-        .setAuthor({ name: 'LUX TECHNOLOGIES', ...(logoURL ? { iconURL: logoURL } : {}) })
+        .setAuthor({ name: 'LUX TECHNOLOGIES', iconURL: LOGO_URL })
         .setTitle(closing ? 'KAPANIŞ' : opening ? 'AÇILIŞ' : 'SİSTEM DURUMU')
-        .setDescription(closing ? '🔴 Sistem kapatılıyor.' : opening ? `${activeIcon} Sistem başarıyla başlatıldı!` : `${activeIcon} Sistem çalışıyor.`)
+        .setDescription(closing ? '🔴 Sistem kapatılıyor.' : opening ? `${ACTIVE_EMOJI} Sistem başarıyla başlatıldı!` : `${ACTIVE_EMOJI} Sistem çalışıyor.`)
         .addFields(
           { name: 'DURUM', value: closing ? 'KAPATILIYOR' : 'AKTİF' },
           { name: 'SUNUCU', value: channel.guild.name },
