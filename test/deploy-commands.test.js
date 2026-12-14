@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { Routes } = require('discord.js');
+const { Routes, InteractionContextType } = require('discord.js');
 const { deployCommands } = require('../src/deploy-commands');
 
 test('uygulama kimliği verilmediğinde Discord üzerinden alınıp komut kaydedilir', async () => {
@@ -12,17 +12,21 @@ test('uygulama kimliği verilmediğinde Discord üzerinden alınıp komut kayded
   await deployCommands({ token: 'test-token' }, rest);
   assert.equal(calls[0][1], Routes.currentApplication());
   assert.equal(calls[1][1], Routes.applicationCommands('123'));
-  assert.deepEqual(calls[1][2].body.map(command => command.name), ['duyuru', 'destek-paneli', 'link-engel', 'küfür-engel']);
+  const body = calls[1][2].body;
+  assert.deepEqual(body.map(command => command.name), ['duyuru', 'destek-paneli', 'link-engel', 'küfür-engel', 'blacklist', 'lock', 'unlock']);
+  for (const command of body.slice(-3)) assert.deepEqual(command.contexts, [InteractionContextType.Guild]);
 });
 
 test('verilen uygulama ve sunucu kimlikleri kullanılarak sunucuya kayıt yapılır', async () => {
   let target;
+  let body;
   const rest = {
     get: async () => assert.fail('Uygulama kimliği yeniden alınmamalı'),
-    put: async route => { target = route; },
+    put: async (route, options) => { target = route; body = options.body; },
   };
   await deployCommands({ token: 'test-token', clientId: '123', guildId: '456' }, rest);
   assert.equal(target, Routes.applicationGuildCommands('123', '456'));
+  for (const command of body) assert.equal(Object.hasOwn(command, 'contexts'), false);
 });
 
 test('token olmadan kayıt başlatılmaz', async () => {

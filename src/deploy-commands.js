@@ -3,6 +3,7 @@ const { REST, Routes } = require('discord.js');
 const duyuru = require('./duyuru');
 const ticket = require('./ticket');
 const moderation = require('./moderation');
+const enforcement = require('./enforcement');
 
 async function deployCommands({ token, clientId, guildId }, rest) {
   if (!token) throw new Error('DISCORD_TOKEN ortam değişkeninde veya .env dosyasında belirtilmelidir.');
@@ -13,7 +14,12 @@ async function deployCommands({ token, clientId, guildId }, rest) {
   const route = guildId
     ? Routes.applicationGuildCommands(applicationId, guildId)
     : Routes.applicationCommands(applicationId);
-  await api.put(route, { body: [duyuru.data.toJSON(), ticket.data.toJSON(), ...moderation.commands.map(command => command.toJSON())] });
+  const body = [duyuru.data, ticket.data, ...moderation.commands, ...enforcement.commands].map(command => {
+    const data = command.toJSON();
+    if (guildId) delete data.contexts;
+    return data;
+  });
+  await api.put(route, { body });
   console.log(guildId ? 'Komutlar sunucuya kaydedildi.' : 'Komutlar global olarak kaydedildi. Görünmeleri biraz zaman alabilir.');
 }
 

@@ -3,6 +3,7 @@ const { Client, Events, GatewayIntentBits, MessageFlags } = require('discord.js'
 const duyuru = require('./duyuru');
 const ticket = require('./ticket');
 const moderation = require('./moderation');
+const enforcement = require('./enforcement');
 const { SystemStatus } = require('./system-status');
 const { installShutdown } = require('./lifecycle');
 
@@ -59,12 +60,16 @@ async function handleInteraction(interaction) {
       if (interaction.commandName === duyuru.data.name) await duyuru.execute(interaction);
       else if (interaction.commandName === ticket.data.name) await ticket.execute(interaction);
       else if (moderation.definitions[interaction.commandName]) await moderation.execute(interaction);
+      else if (interaction.commandName === 'blacklist') await enforcement.blacklist(interaction);
+      else if (['lock', 'unlock'].includes(interaction.commandName)) await enforcement.channelLock(interaction);
     } else if (interaction.isStringSelectMenu() && interaction.customId.startsWith(ticket.PANEL_PREFIX)) {
       await ticket.open(interaction);
     } else if (interaction.isModalSubmit() && interaction.customId.startsWith(ticket.MODAL_PREFIX)) {
       await ticket.submit(interaction);
     } else if (interaction.isUserSelectMenu() && [ticket.ADD_MEMBER_ID, ticket.REMOVE_MEMBER_ID].includes(interaction.customId)) {
       await ticket.changeMember(interaction);
+    } else if (interaction.isButton() && interaction.customId.startsWith(enforcement.PARDON_PREFIX)) {
+      await enforcement.pardon(interaction);
     } else if (interaction.isButton() && interaction.customId === ticket.MEMBERS_ID) {
       await ticket.manageMembers(interaction);
     } else if (interaction.isButton() && [ticket.CLOSE_ID, ticket.CONFIRM_CLOSE_ID].includes(interaction.customId)) {

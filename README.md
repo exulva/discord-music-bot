@@ -183,7 +183,19 @@ Kurallar Discord AutoMod üzerinde tutulur ve bot kapalıyken de çalışır. Su
 
 Link filtresi yaygın URL, alan adı ve IP biçimlerini; küfür filtresi yaygın Türkçe küfürleri ve kısaltmaları kapsar. Her türlü gizlenmiş yazımı yakalayamaz; bazı kısa kısaltmalar normal mesajlarda da engellenebilir. Engellenen mesajlar Discord tarafından gönderilmeden durdurulur.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c0b90075b9b5d5ba40ee7c69babde2da614ef8178d06f39f9867eb689175612f -->
+
+## Blacklist ve kanal kilidi
+
+- `/blacklist kullanıcı:… neden:…` botun işlem anında bulunduğu sunucularda kullanıcıyı yasaklar. Komutu yalnızca 1482698408723611690 ve 1552310470071943290 kimlikli hesaplar, Üyeleri Yasakla yetkileri varsa kullanabilir. Botun da işlem yapacağı sunucuda Üyeleri Yasakla yetkisi ve uygun rol sırası olmalı.
+- Kullanıcıya nedenini içeren bir DM, iki yetkiliye de Af Yap düğmeli bir DM gönderilir. Kullanıcı DM kabul etmiyorsa sonuç kartında belirtilir. Af düğmesi yalnızca aynı kayıtla verilmiş yasakları kaldırır. Önceden var olan sunucu yasakları korunur.
+- `/lock` mevcut metin kanalında Herkes rolünün mesaj ve konu açma izinlerini kapatır. `/unlock` bu izinler için Herkes rolündeki kanal reddini kaldırır. Yöneticiler ve kanalda açıkça yazma izni verilen roller veya üyeler muaf olabilir. Kullanıcı için Kanalları Yönet, bot için Rolleri Yönet yetkisi gerekir.
+
 ## Test
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
