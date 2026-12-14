@@ -18,6 +18,7 @@ class SystemStatus {
     this.scheduler = scheduler;
     this.queue = Promise.resolve();
     this.knownMessages = null;
+    this.knownEmojis = null;
     this.timer = null;
     this.started = false;
   }
@@ -51,6 +52,32 @@ class SystemStatus {
     }
     if (this.knownMessages === null) this.knownMessages = await this.findPrevious(channel);
     try {
+      const closing = kind === 'closing';
+      const opening = kind === 'opening';
+      let emojis = this.knownEmojis || channel.guild.emojis.cache;
+      if (!closing) {
+        try {
+          emojis = await channel.guild.emojis.fetch();
+          this.knownEmojis = emojis;
+        } catch (error) {
+          console.error('Sistem durumu emojileri alınamadı:', error);
+        }
+      }
+      const activeEmoji = emojis?.find(emoji => emoji.name === 'active_lux' && emoji.available !== false);
+      const logoEmoji = emojis?.find(emoji => emoji.name === 'lux_logo' && emoji.available !== false);
+      const activeIcon = activeEmoji ? `<${activeEmoji.animated ? 'a' : ''}:${activeEmoji.name}:${activeEmoji.id}>` : '🟢';
+      const logoURL = logoEmoji?.imageURL({ extension: logoEmoji.animated ? 'gif' : 'png' });
+      const embed = new EmbedBuilder()
+        .setColor(closing ? 0xed4245 : 0x2ecc71)
+        .setAuthor({ name: 'LUX TECHNOLOGIES', ...(logoURL ? { iconURL: logoURL } : {}) })
+        .setTitle(closing ? 'KAPANIŞ' : opening ? 'AÇILIŞ' : 'SİSTEM DURUMU')
+        .setDescription(closing ? '🔴 Sistem kapatılıyor.' : opening ? `${activeIcon} Sistem başarıyla başlatıldı!` : `${activeIcon} Sistem çalışıyor.`)
+        .addFields(
+          { name: 'DURUM', value: closing ? 'KAPATILIYOR' : 'AKTİF' },
+          { name: 'SUNUCU', value: channel.guild.name },
+        )
+        .setFooter({ text: STATUS_MARKER })
+        .setTimestamp();
       while (this.knownMessages.length) {
         const message = this.knownMessages[0];
         try { await message.delete(); } catch (error) {
@@ -58,19 +85,6 @@ class SystemStatus {
         }
         this.knownMessages.shift();
       }
-      const closing = kind === 'closing';
-      const opening = kind === 'opening';
-      const embed = new EmbedBuilder()
-        .setColor(closing ? 0xed4245 : 0x2ecc71)
-        .setAuthor({ name: 'LUX TECHNOLOGIES' })
-        .setTitle(closing ? 'KAPANIŞ' : opening ? 'AÇILIŞ' : 'SİSTEM DURUMU')
-        .setDescription(closing ? '🔴 Sistem kapatılıyor.' : opening ? '🟢 Sistem başarıyla başlatıldı!' : '🟢 Sistem çalışıyor.')
-        .addFields(
-          { name: 'DURUM', value: closing ? 'KAPATILIYOR' : 'AKTİF' },
-          { name: 'SUNUCU', value: channel.guild.name },
-        )
-        .setFooter({ text: STATUS_MARKER })
-        .setTimestamp();
       const sent = await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
       this.knownMessages = [sent];
     } catch (error) {
