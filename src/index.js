@@ -2,6 +2,7 @@ require('dotenv').config({ quiet: true });
 const { Client, Events, GatewayIntentBits, MessageFlags } = require('discord.js');
 const duyuru = require('./duyuru');
 const ticket = require('./ticket');
+const moderation = require('./moderation');
 const { SystemStatus } = require('./system-status');
 const { installShutdown } = require('./lifecycle');
 
@@ -23,7 +24,18 @@ function track(work) {
 client.once(Events.ClientReady, readyClient => {
   console.log(`${readyClient.user.tag} olarak giriş yapıldı.`);
   status.start().catch(error => console.error('Açılış durumu gönderilemedi:', error));
+  for (const guild of readyClient.guilds.cache.values()) syncModerationRoles(guild);
 });
+
+function syncModerationRoles(guild) {
+  const work = moderation.syncRoles(guild, client.user.id).catch(error => console.error('Moderasyon muafiyetleri güncellenemedi:', error));
+  track(work);
+}
+for (const event of [Events.GuildRoleCreate, Events.GuildRoleUpdate, Events.GuildRoleDelete]) {
+  client.on(event, (...roles) => {
+    if (!lifecycle.isStopping()) syncModerationRoles(roles[0].guild);
+  });
+}
 
 client.on(Events.MessageCreate, message => {
   if (!lifecycle.isStopping()) track(handleMessage(message));
@@ -46,6 +58,7 @@ async function handleInteraction(interaction) {
     if (interaction.isChatInputCommand()) {
       if (interaction.commandName === duyuru.data.name) await duyuru.execute(interaction);
       else if (interaction.commandName === ticket.data.name) await ticket.execute(interaction);
+      else if (moderation.definitions[interaction.commandName]) await moderation.execute(interaction);
     } else if (interaction.isStringSelectMenu() && interaction.customId.startsWith(ticket.PANEL_PREFIX)) {
       await ticket.open(interaction);
     } else if (interaction.isModalSubmit() && interaction.customId.startsWith(ticket.MODAL_PREFIX)) {

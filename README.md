@@ -171,7 +171,21 @@ Bot açılışta ve çalışırken her 15 dakikada bir, varsayılan 158092948413
 
 Normal SIGTERM veya SIGINT kapanışlarında son kart kapanış durumuna çevrilir. Zorla sonlandırma, beklenmedik çökme veya ağ erişimi kaybında kapanış bildirimi gönderilemeyebilir. GitHub Actions çalışması yaklaşık 5 saat 50 dakika sonra biter.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7467b8e8c308f60a1951a8e35046f33678f2f146a87be56a51bd671dc162a724 -->
+
+## Link ve küfür engeli
+
+Sunucuyu Yönet yetkisine sahip bir yönetici `/link-engel durum:Aç` veya `/küfür-engel durum:Aç` komutuyla korumayı etkinleştirir. `durum:Kapat` korumayı devre dışı bırakır. Botun da sunucuda Sunucuyu Yönet yetkisi olmalıdır.
+
+Kurallar Discord AutoMod üzerinde tutulur ve bot kapalıyken de çalışır. Sunucu düzeyinde Mesajları Yönet yetkisi bulunan roller muaftır; muafiyetler rol değişikliklerinde ve bot açıldığında yenilenir. Discord kural başına en fazla 20 muaf role izin verir. Bot kapalıyken yapılan rol değişiklikleri bot açılınca uygulanır.
+
+Link filtresi yaygın URL, alan adı ve IP biçimlerini; küfür filtresi yaygın Türkçe küfürleri ve kısaltmaları kapsar. Her türlü gizlenmiş yazımı yakalayamaz; bazı kısa kısaltmalar normal mesajlarda da engellenebilir. Engellenen mesajlar Discord tarafından gönderilmeden durdurulur.
+
 ## Test
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 npm test
 
