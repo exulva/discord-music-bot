@@ -2,6 +2,8 @@ require('dotenv').config({ quiet: true });
 const { Client, Events, GatewayIntentBits, MessageFlags } = require('discord.js');
 const duyuru = require('./duyuru');
 const ticket = require('./ticket');
+const { SystemStatus } = require('./system-status');
+const { installShutdown } = require('./lifecycle');
 
 if (!process.env.DISCORD_TOKEN) {
   console.error('DISCORD_TOKEN belirtilmedi. .env dosyasını kontrol edin.');
@@ -9,20 +11,37 @@ if (!process.env.DISCORD_TOKEN) {
 }
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] });
+const status = new SystemStatus(client, { channelId: process.env.SYSTEM_STATUS_CHANNEL_ID || undefined });
+const activeTasks = new Set();
+const lifecycle = installShutdown({ client, status, activeTasks });
+
+function track(work) {
+  activeTasks.add(work);
+  void work.then(() => activeTasks.delete(work), () => activeTasks.delete(work));
+}
 
 client.once(Events.ClientReady, readyClient => {
   console.log(`${readyClient.user.tag} olarak giriş yapıldı.`);
+  status.start().catch(error => console.error('Açılış durumu gönderilemedi:', error));
 });
 
-client.on(Events.MessageCreate, async message => {
+client.on(Events.MessageCreate, message => {
+  if (!lifecycle.isStopping()) track(handleMessage(message));
+});
+
+async function handleMessage(message) {
   try {
     await ticket.claim(message);
   } catch (error) {
     console.error('Talep üstlenen bilgisi güncellenemedi:', error);
   }
+}
+
+client.on(Events.InteractionCreate, interaction => {
+  if (!lifecycle.isStopping()) track(handleInteraction(interaction));
 });
 
-client.on(Events.InteractionCreate, async interaction => {
+async function handleInteraction(interaction) {
   try {
     if (interaction.isChatInputCommand()) {
       if (interaction.commandName === duyuru.data.name) await duyuru.execute(interaction);
@@ -48,7 +67,7 @@ client.on(Events.InteractionCreate, async interaction => {
       console.error('Hata yanıtı gönderilemedi:', replyError);
     }
   }
-});
+}
 
 client.login(process.env.DISCORD_TOKEN).catch(error => {
   console.error('Discord giriş yapılamadı:', error);

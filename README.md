@@ -149,9 +149,21 @@ Talep sahibi veya yetkili Bileti Kapat düğmesine basınca kanala silme onayı 
 
 <!-- /coderabbit-ai-generated:v1 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3c3996768c8f495f71ca970a3aa4ea8841a96c4bd738b0a49de085284c26b39b -->
+
+## Sistem durumu
+
+Bot açılışta ve çalışırken her 15 dakikada bir, varsayılan 1580929484134289479 kanalına durum kartı gönderir. Önce yalnızca bu botun önceki sistem durumu kartları silinir. Botun bu kanalı görüntüleme, mesaj gönderme, mesaj geçmişini okuma ve bağlantı yerleştirme yetkilerine ihtiyacı vardır. SYSTEM_STATUS_CHANNEL_ID ortam değişkeniyle kanal değiştirilebilir.
+
+Normal SIGTERM veya SIGINT kapanışlarında son kart kapanış durumuna çevrilir. Zorla sonlandırma, beklenmedik çökme veya ağ erişimi kaybında kapanış bildirimi gönderilemeyebilir. GitHub Actions çalışması yaklaşık 5 saat 50 dakika sonra biter.
+
 ## Test
 
 npm test
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
