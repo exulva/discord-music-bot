@@ -37,7 +37,7 @@ function matches(patterns, value) {
 }
 
 test('bağlantı filtresi adresleri, davetleri ve IP adreslerini yakalar', () => {
-  for (const link of ['https://ornek.com/a', 'www.ornek.com', 'discord.gg/abcdef', 'ornek.com.tr/yol', 'http://localhost:1234', '192.168.1.1']) {
+  for (const link of ['https://ornek.com/a', 'www.ornek.com', 'discord.gg/abcdef', 'ornek.com.tr/yol', 'http://localhost:1234', '192.168.1.1', 'HTTP://ABC.ORG', 'örnek.şirket', 'пример.рф', '例子.中国', 'https://a.co', 'ftp://foo']) {
     assert.equal(matches(mod.LINK_PATTERNS, link), true, link);
   }
   for (const text of ['Merhaba nasılsın?', 'Bu sayı 3.14', 'sürüm v1.2', 'ornek nokta com']) {
@@ -47,8 +47,8 @@ test('bağlantı filtresi adresleri, davetleri ve IP adreslerini yakalar', () =>
 
 test('küfür listesi ve ayrılmış kısaltmalar filtrelenir', () => {
   for (const word of ['amk', 'aq', 'oç', 'orospu*', 'siktir*', 'yarrak*', 'pezevenk*', 'amına*']) assert.ok(mod.PROFANITY_WORDS.includes(word));
-  for (const text of ['a.m.k', 'A M K', 'o.ç', 'a_q']) assert.ok(matches(mod.PROFANITY_PATTERNS, text), text);
-  for (const text of ['tamam', 'sokak', 'selamlar']) assert.equal(matches(mod.PROFANITY_PATTERNS, text), false, text);
+  for (const text of ['a.m.k', 'A M K', 'o.ç', 'a_q', 'o-Ç', 'a.m.q', 'a/m/k', 'a💢m💢k']) assert.ok(matches(mod.PROFANITY_PATTERNS, text), text);
+  for (const text of ['tamam', 'sokak', 'selamlar', 'koç', 'büyük']) assert.equal(matches(mod.PROFANITY_PATTERNS, text), false, text);
 });
 
 test('komutlar sunucuda sunucuyu yönet yetkisi ve aç/kapat seçimi ister', () => {
@@ -121,4 +121,16 @@ test('yetkisiz kullanıcıya veya yetkisiz bota işlem izni verilmez', async () 
   await mod.execute(interaction);
   assert.match(reply, /Bana Sunucuyu Yönet/);
   assert.equal(rules.size, 0);
+});
+
+
+test('Discord geçersiz filtreyi reddederse yanıtta doğru hata belirtilir', async t => {
+  const { guild } = fixture();
+  guild.autoModerationRules.create = async () => { throw Object.assign(new Error('Invalid Form Body'), { code: 50035 }); };
+  let reply;
+  const interaction = { guild, commandName: 'küfür-engel', inGuild: () => true, memberPermissions: new PermissionsBitField(PermissionFlagsBits.ManageGuild), client: { user: { id: 'bot' } },
+    deferReply: async () => {}, editReply: async value => { reply = value; }, options: { getString: () => 'ac' } };
+  t.mock.method(console, 'error', () => {});
+  await mod.execute(interaction);
+  assert.match(reply, /filtre ayarlarını kabul etmedi \(hata 50035\)/);
 });

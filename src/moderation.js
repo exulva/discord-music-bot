@@ -9,10 +9,12 @@ const {
 
 const LINK_RULE = 'Lux Technologies • Link Engel';
 const PROFANITY_RULE = 'Lux Technologies • Küfür Engel';
+// The domain pattern excludes ASCII punctuation while allowing non-ASCII hostnames;
+// Unicode property classes exceed Discord's compiled Rust regex size limit.
 const LINK_PATTERNS = [
-  String.raw`(?i)\b(?:https?|ftp)://[^\s]+`,
-  String.raw`(?i)\b(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?\.)+[\p{L}]{2,63}(?::[0-9]{1,5})?(?:/[^\s]*)?`,
-  String.raw`\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[0-9]{1,5})?(?:/[^\s]*)?`,
+  String.raw`(?:[hH][tT][tT][pP][sS]?|[fF][tT][pP])://[^ \t\r\n]+`,
+  String.raw`(?:^|[^a-zA-Z0-9_])(?:[^\x00-\x2c\x2e-\x2f\x3a-\x40\x5b-\x5e\x60\x7b-\x7f]+\.)+[^\x00-\x40\x5b-\x60\x7b-\x7f]{2,}`,
+  String.raw`(?:^|[^0-9])(?:[0-9]+\.){3}[0-9]+`,
 ];
 const PROFANITY_WORDS = [
   'amk', 'amq', 'aq', 'a.q', 'a.q.', 'oç', 'oc', 'o.ç', 'o.c', 'mk', 'sg',
@@ -24,8 +26,12 @@ const PROFANITY_WORDS = [
   'ibne', 'ibneler*', 'gerizekalı*', 'gerizekali*', 'şerefsiz*', 'serefsiz*',
   'kahpe*', 'kahbe*', 'ananı sikeyim', 'anani sikeyim', 'ananı sikiyim', 'anani sikiyim',
 ];
-// Separated or punctuated common abbreviations; Rust regex syntax supported by Discord.
-const PROFANITY_PATTERNS = [String.raw`(?i)(?:^|[^\p{L}\p{N}_])(?:a[\W_]*m[\W_]*[kq]|a[\W_]*q|o[\W_]*[çc])(?:$|[^\p{L}\p{N}_])`];
+// Split abbreviations into compact patterns to avoid Discord's compiled-size limit.
+const PROFANITY_PATTERNS = [
+  String.raw`(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])[aA][^a-zA-Z0-9çğıöşüÇĞİÖŞÜ]*[mM][^a-zA-Z0-9çğıöşüÇĞİÖŞÜ]*[kKqQ](?:$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])`,
+  String.raw`(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])[aA][^a-zA-Z0-9çğıöşüÇĞİÖŞÜ]*[qQ](?:$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])`,
+  String.raw`(?:^|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])[oO][^a-zA-Z0-9çğıöşüÇĞİÖŞÜ]*[çÇcC](?:$|[^a-zA-Z0-9_çğıöşüÇĞİÖŞÜ])`,
+];
 const definitions = {
   'link-engel': { ruleName: LINK_RULE, label: 'Link engel', triggerMetadata: { regexPatterns: LINK_PATTERNS } },
   'küfür-engel': { ruleName: PROFANITY_RULE, label: 'Küfür engel', triggerMetadata: { keywordFilter: PROFANITY_WORDS, regexPatterns: PROFANITY_PATTERNS } },
@@ -101,7 +107,10 @@ async function execute(interaction) {
     return interaction.editReply(`${definition.label} ${enabled ? 'açıldı' : 'kapatıldı'}.${enabled ? ' Mesajları Yönet yetkili roller muaftır.' : ''}`);
   } catch (error) {
     console.error('Moderasyon ayarı güncellenemedi:', error);
-    return interaction.editReply(error.message?.startsWith('Discord en fazla 20') ? error.message : 'Ayar güncellenemedi. Botun Sunucuyu Yönet yetkisini ve sunucunun AutoMod kural sınırını kontrol edin.');
+    if (error.message?.startsWith('Discord en fazla 20')) return interaction.editReply(error.message);
+    if (error.code === 50035) return interaction.editReply('Discord filtre ayarlarını kabul etmedi (hata 50035).');
+    if (error.code === 50013) return interaction.editReply('Botun Sunucuyu Yönet yetkisini kontrol edin (hata 50013).');
+    return interaction.editReply('Ayar güncellenemedi. Sunucunun AutoMod kural sınırını ve bot yetkilerini kontrol edin.');
   }
 }
 
