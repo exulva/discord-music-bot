@@ -13,7 +13,7 @@ test('uygulama kimliği verilmediğinde Discord üzerinden alınıp komut kayded
   assert.equal(calls[0][1], Routes.currentApplication());
   assert.equal(calls[1][1], Routes.applicationCommands('123'));
   const body = calls[1][2].body;
-  assert.deepEqual(body.map(command => command.name), ['duyuru', 'destek-paneli', 'çekiliş', 'link-engel', 'küfür-engel', 'blacklist', 'lock', 'unlock']);
+  assert.deepEqual(body.map(command => command.name), ['duyuru', 'destek-paneli', 'çekiliş', 'link-engel', 'küfür-engel', 'otorol', 'hoşgeldin', 'sayaç', 'log-kanalı', 'otomatik-cevap', 'blacklist', 'lock', 'unlock']);
   for (const command of body.slice(-3)) assert.deepEqual(command.contexts, [InteractionContextType.Guild]);
 });
 

@@ -209,7 +209,27 @@ Bot, çekiliş ve katılım kayıtlarını özel `lux-cekilis-kayit` kanalına e
 
 <!-- /coderabbit-ai-generated:v1 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:272eebf9851ddfcb51d17adbcba862ac5ff51772cbe218e5b785041b567b9dd0 -->
+
+## Sunucu otomasyonları
+
+Sunucuyu Yönet yetkisi olanlar aşağıdaki komutları kullanabilir:
+
+- `/otorol` ile yeni insan üyelere verilecek rolü seç; rol için ayrıca Rolleri Yönet yetkin olmalı. Güvenlik için yönetim yetkili roller, yönetilen roller ve senin veya botun rolünden yukarıdaki roller seçilemez.
+- `/hoşgeldin` ile karşılama kanalını seç.
+- `/otomatik-cevap ekle`, `sil` ve `liste` ile mesajda geçen ifadelere verilecek cevapları yönet. En fazla 20 cevap eklenebilir; bot mesajları ve log kanalı yanıtlardan muaf tutulur.
+- `/sayaç` ile üye sayısı gösterilecek bir ses kanalı seç; kanalın adı değiştirilir ve Discord sınırları nedeniyle en fazla 10 dakikada bir güncellenir. Kapatmak kanal adını geri değiştirmez.
+- `/log-kanalı` ile üye giriş ve çıkışları, mesaj silme ve düzenleme, rol verme ve alma, rol ve kanal oluşturma ve silme, takma ad değişikliği ile ban ve ban kaldırma olaylarını gönderilecek kanalı seç. Bot açık değilken olaylar kaydedilmez; eski mesajların içerikleri önbellekte bulunmayabilir.
+
+Botun Sunucuyu Yönet ayarlarını kullanabilmesi için Kanalları Yönet, mesaj ve embed yetkileri; otorol için Rolleri Yönet ve seçilen rolden yukarıda bir rolü olmalı. Ayarlar özel `lux-otomasyon-kayit` kanalında embed olarak tutulur; kanalı veya kayıtlarını silmeyin. Kullanılacak mesaj ve log kanallarında botun ilgili kanalı görüntüleme, mesaj gönderme ve embed yetkileri gerekir.
+
+[Discord Developer Portal](https://discord.com/developers/applications/1581668578329886834/bot) → **Bot** → **Privileged Gateway Intents** bölümünde **Server Members Intent** ve **Message Content Intent** açık olmalı. Ayarları kaydedip botu yeniden başlatın. Bu izinler açılmamışsa mevcut bot komutları temel izinlerle çalışır, ancak ilgili otomasyonlar olayları alamaz. Discord uygulama bayrakları açılmış intentleri başlangıçta belirler.
+
 ## Test
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
