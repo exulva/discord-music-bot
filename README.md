@@ -219,7 +219,13 @@ Sunucuyu Yönet yetkisi olanlar aşağıdaki komutları kullanabilir:
 
 - `/otorol` ile yeni insan üyelere verilecek rolü seç; rol için ayrıca Rolleri Yönet yetkin olmalı. Güvenlik için yönetim yetkili roller, yönetilen roller ve senin veya botun rolünden yukarıdaki roller seçilemez.
 - `/hoşgeldin` ile karşılama kanalını seç.
-- `/otomatik-cevap ekle`, `sil` ve `liste` ile mesajda geçen ifadelere verilecek cevapları yönet. En fazla 20 cevap eklenebilir; bot mesajları ve log kanalı yanıtlardan muaf tutulur.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c21db6b34b8b9ddd8bcd0279f3e6c417e36d809523f11d8064e1f230cf5e6a49 -->
+
+- `/otomatik-cevap ekle`, `sil` ve `liste` ile mesajda geçen ifadelere verilecek cevapları yönet. Bot cevabı düz metin olarak gönderir. En fazla 20 cevap eklenebilir; bot mesajları ve log kanalı yanıtlardan muaf tutulur.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - `/sayaç` ile üye sayısı gösterilecek bir ses kanalı seç; kanalın adı değiştirilir ve Discord sınırları nedeniyle en fazla 10 dakikada bir güncellenir. Kapatmak kanal adını geri değiştirmez.
 - `/log-kanalı` ile üye giriş ve çıkışları, mesaj silme ve düzenleme, rol verme ve alma, rol ve kanal oluşturma ve silme, takma ad değişikliği ile ban ve ban kaldırma olaylarını gönderilecek kanalı seç. Bot açık değilken olaylar kaydedilmez; eski mesajların içerikleri önbellekte bulunmayabilir.
 

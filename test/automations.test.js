@@ -23,7 +23,7 @@ function fixture(capabilities = { members: true, content: true }) {
         return new Collection(all.slice(offset, offset + limit).map(x => [x.id, x]));
       } },
       send: async body => {
-        const m = { id: String(++seq), author: { id: ID.bot }, embeds: body.embeds.map(e => e.toJSON()), payload: body,
+        const m = { id: String(++seq), author: { id: ID.bot }, embeds: (body.embeds || []).map(e => e.toJSON()), payload: body,
           edit: async next => { m.embeds = next.embeds.map(e => e.toJSON()); m.payload = next; return m; }, delete: async () => messages.delete(m.id) };
         messages.set(m.id, m); return m;
       },
@@ -118,7 +118,8 @@ test('otomatik cevap kaydı güncellenir, çalışır, bildirim oluşturmaz ve s
   assert.equal(state.replies.size, 1);
   const channel = f.channels.get(ID.text);
   await restarted.onMessage({ guild: f.guild, author: { id: ID.user, bot: false }, channel, content: 'SELAM arkadaşlar' });
-  assert.match(channel.sent.last().embeds[0].description, /Hoş geldin/);
+  assert.equal(channel.sent.last().payload.content, 'Hoş geldin');
+  assert.deepEqual(channel.sent.last().embeds, []);
   assert.deepEqual(channel.sent.last().payload.allowedMentions.parse, []);
   await restarted.onMessage({ guild: f.guild, author: { bot: true }, channel, content: 'selam' }); assert.equal(channel.sent.size, 1);
   await restarted.execute(f.interaction('otomatik-cevap', { sub: 'sil', tetikleyici: 'selam' }));
@@ -176,4 +177,23 @@ test('yetkisiz kişi ayar değiştiremez ve olmayan kayıt kanalı tekrar tekrar
   assert.match(description(f.replies.at(-1)), /Sunucuyu Yönet/);
   await a.execute(f.interaction('otorol', { durum: 'ac', rol: f.role }));
   assert.equal(f.channelCreations.length, 1);
+});
+
+
+test('sa tetikleyicisi yalnızca kayıtlı as cevabını düz metin gönderir', async () => {
+  const f = fixture(); const a = f.instance();
+  await a.execute(f.interaction('otomatik-cevap', { sub: 'ekle', tetikleyici: 'sa', cevap: 'as' }));
+  const channel = f.channels.get(ID.text);
+  await a.onMessage({ guild: f.guild, author: { id: ID.user, bot: false }, channel, content: 'sa' });
+  const sent = channel.sent.last().payload;
+  assert.deepEqual(sent, { content: 'as', allowedMentions: { parse: [] } });
+  assert.equal(channel.sent.last().embeds.length, 0);
+});
+
+test('düz cevap etiket içerse bile otomatik bildirim oluşturmaz', async () => {
+  const f = fixture(); const a = f.instance();
+  await a.execute(f.interaction('otomatik-cevap', { sub: 'ekle', tetikleyici: 'duyuru', cevap: '@everyone <@888888888888888888>' }));
+  const channel = f.channels.get(ID.text);
+  await a.onMessage({ guild: f.guild, author: { id: ID.user, bot: false }, channel, content: 'duyuru' });
+  assert.deepEqual(channel.sent.last().payload, { content: '@everyone <@888888888888888888>', allowedMentions: { parse: [] } });
 });

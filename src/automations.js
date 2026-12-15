@@ -227,7 +227,7 @@ class Automations {
     if (message.channel.id === state.storage.id || message.channel.id === state.config['log-kanalı']) return;
     const value = normalize(message.content);
     const rule = [...state.replies.values()].find(item => value.includes(normalize(item.trigger)));
-    if (rule) await message.channel.send(payload(card('💬 Otomatik Cevap', rule.answer)));
+    if (rule) await message.channel.send({ content: rule.answer, allowedMentions: { parse: [] } });
   }
   async onMessageDelete(message) {
     if (!message.guild || message.author?.bot || message.webhookId) return;
