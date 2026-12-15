@@ -193,7 +193,19 @@ Link filtresi yaygın URL, alan adı ve IP biçimlerini; küfür filtresi yaygı
 - Kullanıcıya nedenini içeren bir DM, iki yetkiliye de Af Yap düğmeli bir DM gönderilir. Kullanıcı DM kabul etmiyorsa sonuç kartında belirtilir. Af düğmesi yalnızca aynı kayıtla verilmiş yasakları kaldırır. Önceden var olan sunucu yasakları korunur.
 - `/lock` mevcut metin kanalında Herkes rolünün mesaj ve konu açma izinlerini kapatır. `/unlock` bu izinler için Herkes rolündeki kanal reddini kaldırır. Yöneticiler ve kanalda açıkça yazma izni verilen roller veya üyeler muaf olabilir. Kullanıcı için Kanalları Yönet, bot için Rolleri Yönet yetkisi gerekir.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3287a7b8a2dcbe40a007ef1b3c3a81fd61fa47a664c3039c14cca3da9fc4c773 -->
+
+## Çekiliş
+
+Mesajları Yönet yetkisi olanlar `/çekiliş` komutunda ödül, süre (ör. `30sn`, `10dk`, `2saat`, `1gün`) ve isteğe bağlı kazanan sayısı seçer. Süre 10 saniye ile 30 gün arasındadır. Üyeler **Katıl** düğmesine basarak bir kez katılabilir; süre dolunca kazananlar rastgele seçilir ve çekiliş kartı güncellenir. `lux_cekilis` emojisi sunucuda bulunursa başlıkta gösterilir.
+
+Bot, katılımları özel `lux-cekilis-kayit` kanalında saklar. Bu kanal silinmemeli; sunucu yöneticileri erişebilir. Botun Kanalları Yönet yetkisi ve çekiliş kanalında Kanalı Görüntüle, Mesaj Gönder, Mesaj Geçmişini Oku ve Bağlantı Yerleştir yetkileri gerekir. Bot kapalıyken süresi dolan çekilişler yeniden başladığında tamamlanır.
+
 ## Test
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
