@@ -28,8 +28,8 @@ function fixture() {
         return new Collection(list.slice(start, start + arg.limit).map(m => [m.id, m]));
       } },
       send: async payload => {
-        const msg = { id: nextId(), author: { id: ID.bot }, content: payload.content || '', payload,
-          edit: async next => { msg.content = next.content ?? msg.content; msg.payload = next; return msg; },
+        const msg = { id: nextId(), author: { id: ID.bot }, content: payload.content || '', payload, embeds: (payload.embeds || []).map(e => e.toJSON()),
+          edit: async next => { msg.content = next.content ?? msg.content; msg.payload = next; if (next.embeds) msg.embeds = next.embeds.map(e => e.toJSON()); return msg; },
           delete: async () => { messages.delete(msg.id); },
         };
         messages.set(msg.id, msg);
@@ -91,7 +91,7 @@ test('katılım kalıcıdır, eşzamanlı tekrarlar ve yabancı mesaj düğmeler
   const f = fixture(); const bot = f.service(); await bot.create(f.interaction);
   const msg = f.publicChannel.storedMessages.last();
   await Promise.all([bot.join(f.join(ID.a, msg)), bot.join(f.join(ID.a, msg)), bot.join(f.join(ID.b, msg))]);
-  const entries = [...f.channels.get(ID.storage).storedMessages.values()].filter(m => m.content.includes('"type":"entry"'));
+  const entries = [...f.channels.get(ID.storage).storedMessages.values()].filter(m => m.embeds[0]?.title === '🎟️ Çekiliş Katılımı');
   assert.equal(entries.length, 2);
   assert.ok(f.replies.includes('Bu çekilişe zaten katıldın.'));
   assert.match(msg.payload.embeds[0].toJSON().description, /Katılan:\*\* 2/);
@@ -111,14 +111,15 @@ test('yeniden başlatmada katılımlar geri yüklenir ve süre dolunca kazanan y
   assert.deepEqual([...draw.participants].sort(), [ID.a, ID.b].sort());
   await restarted.finish(f.guild, drawId);
   const result = msg.payload.embeds[0].toJSON();
-  const saved = JSON.parse(draw.message.content.slice(RECORD_PREFIX.length));
-  assert.equal(saved.phase, 'done');
-  assert.equal(saved.winners.length, 1);
+  const fields = new Map(draw.message.embeds[0].fields.map(field => [field.name, field.value]));
+  assert.equal(fields.get('Durum'), 'Tamamlandı');
+  const savedWinners = [...fields.get('Kazananlar').matchAll(/<@(\d+)>/g)].map(match => match[1]);
+  assert.equal(savedWinners.length, 1);
   assert.match(result.title, /Çekiliş Sonucu/);
-  assert.match(result.description, new RegExp(saved.winners[0]));
+  assert.match(result.description, new RegExp(savedWinners[0]));
   assert.equal(msg.payload.components[0].toJSON().components[0].disabled, true);
   await restarted.finish(f.guild, drawId);
-  assert.deepEqual(JSON.parse(draw.message.content.slice(RECORD_PREFIX.length)).winners, saved.winners);
+  assert.equal(draw.message.embeds[0].fields.find(field => field.name === 'Kazananlar').value, fields.get('Kazananlar'));
   await restarted.join(f.join('888888888888888888', msg));
   assert.match(f.replies.at(-1), /sona ermiş/);
 });
@@ -147,7 +148,7 @@ test('kayıt yanıtı kaybolursa tekrar katılım aynı üyeyi ikinci kez saymaz
   const original = console.error; console.error = () => {};
   try { await bot.join(f.join(ID.a, msg)); await bot.join(f.join(ID.a, msg)); } finally { console.error = original; }
   assert.match(f.replies.at(-1), /zaten katıldın/);
-  assert.equal([...storage.storedMessages.values()].filter(m => m.content.includes('"type":"entry"')).length, 1);
+  assert.equal([...storage.storedMessages.values()].filter(m => m.embeds[0]?.title === '🎟️ Çekiliş Katılımı').length, 1);
 });
 
 test('yetkisiz kullanım ve geçersiz süre özel yanıtla reddedilir', async () => {
@@ -186,4 +187,70 @@ test('katılım olmayan çekiliş sonuçta açıkça belirtilir', async () => {
   const id = msg.payload.components[0].toJSON().components[0].custom_id.slice(JOIN_PREFIX.length);
   f.setNow(1000000011000); await bot.finish(f.guild, id);
   assert.match(msg.payload.embeds[0].toJSON().description, /Yeterli katılım olmadı/);
+});
+
+test('yeni çekiliş ve katılım kayıtları okunabilir embed olarak yazılır', async () => {
+  const f = fixture(); const bot = f.service(); await bot.create(f.interaction);
+  const msg = f.publicChannel.storedMessages.last(); await bot.join(f.join(ID.a, msg));
+  const storage = f.channels.get(ID.storage);
+  const [draw, entry] = [...storage.storedMessages.values()];
+  assert.equal(draw.content, '');
+  assert.equal(entry.content, '');
+  assert.equal(draw.embeds[0].title, '🎉 Çekiliş Kaydı');
+  assert.equal(entry.embeds[0].title, '🎟️ Çekiliş Katılımı');
+  assert.match(entry.embeds[0].description, new RegExp(ID.a));
+  assert.equal(draw.embeds[0].fields.find(field => field.name === 'Ödül').value, 'Discord Nitro');
+  assert.deepEqual(draw.payload.allowedMentions.parse, []);
+  assert.deepEqual(entry.payload.allowedMentions.parse, []);
+  assert.ok(f.guild.createdOptions.permissionOverwrites[1].allow.includes(PermissionFlagsBits.EmbedLinks));
+});
+
+test('eski yazı kayıtları embedlere dönüşür ve mevcut çekiliş katılımları korunur', async () => {
+  const f = fixture(); const first = f.service(); await first.create(f.interaction);
+  const msg = f.publicChannel.storedMessages.last(); const storage = f.channels.get(ID.storage);
+  const id = msg.payload.components[0].toJSON().components[0].custom_id.slice(JOIN_PREFIX.length);
+  const draw = first.guilds.get(ID.guild).draws.get(id);
+  await draw.message.edit({ content: RECORD_PREFIX + JSON.stringify(draw.record), embeds: [] });
+  const oldEntry = await storage.send({ content: RECORD_PREFIX + JSON.stringify({ type: 'entry', drawId: id, userId: ID.a }) });
+  const unrelated = await storage.send({ content: 'Bu başka bir mesaj.' });
+  const foreign = await storage.send({ content: RECORD_PREFIX + JSON.stringify({ type: 'entry', drawId: id, userId: ID.b }) });
+  foreign.author.id = ID.b;
+  const restart = f.service(); await restart.recover();
+  assert.equal(draw.message.content, '');
+  assert.equal(oldEntry.content, '');
+  assert.equal(draw.message.embeds[0].title, '🎉 Çekiliş Kaydı');
+  assert.equal(oldEntry.embeds[0].title, '🎟️ Çekiliş Katılımı');
+  assert.equal(unrelated.content, 'Bu başka bir mesaj.');
+  assert.ok(foreign.content.startsWith(RECORD_PREFIX));
+  assert.deepEqual([...restart.guilds.get(ID.guild).draws.get(id).participants], [ID.a]);
+  await restart.join(f.join(ID.a, msg));
+  assert.match(f.replies.at(-1), /zaten katıldın/);
+  f.setNow(1000000011000); await restart.finish(f.guild, id);
+  assert.match(msg.payload.embeds[0].toJSON().description, new RegExp(ID.a));
+});
+
+test('eski kayıt dönüştürülemezse orijinal kayıt korunur ve çekiliş yüklenir', async t => {
+  const f = fixture(); const first = f.service(); await first.create(f.interaction);
+  const msg = f.publicChannel.storedMessages.last(); const storage = f.channels.get(ID.storage);
+  const id = msg.payload.components[0].toJSON().components[0].custom_id.slice(JOIN_PREFIX.length);
+  const draw = first.guilds.get(ID.guild).draws.get(id);
+  const oldContent = RECORD_PREFIX + JSON.stringify(draw.record);
+  await draw.message.edit({ content: oldContent, embeds: [] });
+  const entry = await storage.send({ content: RECORD_PREFIX + JSON.stringify({ type: 'entry', drawId: id, userId: ID.a }) });
+  entry.edit = async () => { throw new Error('permission denied'); };
+  t.mock.method(console, 'warn', () => {});
+  const restart = f.service(); await restart.recover();
+  assert.ok(entry.content.startsWith(RECORD_PREFIX));
+  assert.deepEqual([...restart.guilds.get(ID.guild).draws.get(id).participants], [ID.a]);
+});
+
+test('önceki kayıt kanalında embed izni eksikse yalnızca botun embed izni eklenir', async () => {
+  const f = fixture(); const first = f.service(); await first.create(f.interaction);
+  const storage = f.channels.get(ID.storage); const edits = [];
+  storage.permissionsFor = () => new PermissionsBitField([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory]);
+  storage.permissionOverwrites = { edit: async (...args) => { edits.push(args); } };
+  await f.service().recover();
+  assert.equal(edits.length, 1);
+  assert.equal(edits[0][0], ID.bot);
+  assert.deepEqual(edits[0][1], { EmbedLinks: true });
 });

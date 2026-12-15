@@ -42,11 +42,58 @@ async function allMessages(channel) {
   return result;
 }
 
-function decode(message, botId) {
-  if (message.author.id !== botId || !message.content?.startsWith(RECORD_PREFIX)) return null;
-  try { return JSON.parse(message.content.slice(RECORD_PREFIX.length)); } catch { return null; }
+const DRAW_FOOTER = 'Lux Technologies • Çekiliş kaydı';
+const ENTRY_FOOTER = 'Lux Technologies • Katılım kaydı';
+const phaseLabels = { draft: 'Hazırlanıyor', active: 'Devam ediyor', ending: 'Kazanan seçildi', done: 'Tamamlandı' };
+
+function recordPayload(record) {
+  const embed = new EmbedBuilder().setColor(record.type === 'entry' ? 0x57f287 : 0x5865f2);
+  if (record.type === 'entry') {
+    embed.setTitle('🎟️ Çekiliş Katılımı').setDescription(`<@${record.userId}> çekilişe katıldı.`)
+      .addFields({ name: 'Çekiliş numarası', value: record.drawId })
+      .setFooter({ text: ENTRY_FOOTER });
+  } else {
+    embed.setTitle('🎉 Çekiliş Kaydı').setFooter({ text: DRAW_FOOTER }).setTimestamp(record.endAt)
+      .addFields(
+        { name: 'Ödül', value: record.prize },
+        { name: 'Durum', value: phaseLabels[record.phase], inline: true },
+        { name: 'Kazanan sayısı', value: String(record.winnerCount), inline: true },
+        { name: 'Düzenleyen', value: `<@${record.hostId}>`, inline: true },
+        { name: 'Çekiliş kanalı', value: `<#${record.channelId}>`, inline: true },
+        { name: 'Bitiş', value: `<t:${Math.floor(record.endAt / 1000)}:F>`, inline: true },
+        { name: 'Duyuru numarası', value: record.messageId || 'Henüz oluşturulmadı', inline: true },
+        { name: 'Emoji', value: record.emoji || '🎉', inline: true },
+      );
+    if (record.phase === 'ending' || record.phase === 'done') {
+      embed.addFields({ name: 'Kazananlar', value: record.winners?.length ? record.winners.map(id => `<@${id}>`).join(', ') : 'Katılım yok' });
+    }
+  }
+  return { content: '', embeds: [embed], allowedMentions: { parse: [] } };
 }
-function encode(record) { return RECORD_PREFIX + JSON.stringify(record); }
+
+function decode(message, botId) {
+  if (message.author.id !== botId) return null;
+  if (message.content?.startsWith(RECORD_PREFIX)) {
+    try { return JSON.parse(message.content.slice(RECORD_PREFIX.length)); } catch { return null; }
+  }
+  const embed = message.embeds?.[0];
+  if (!embed) return null;
+  const fields = new Map((embed.fields || []).map(field => [field.name, field.value]));
+  if (embed.footer?.text === ENTRY_FOOTER) {
+    const userId = /^<@(\d{17,20})> çekilişe katıldı\.$/.exec(embed.description || '')?.[1];
+    return { type: 'entry', drawId: fields.get('Çekiliş numarası'), userId };
+  }
+  if (embed.footer?.text !== DRAW_FOOTER) return null;
+  const phase = Object.keys(phaseLabels).find(key => phaseLabels[key] === fields.get('Durum'));
+  const hostId = /^<@(\d{17,20})>$/.exec(fields.get('Düzenleyen') || '')?.[1];
+  const channelId = /^<#(\d{17,20})>$/.exec(fields.get('Çekiliş kanalı') || '')?.[1];
+  const messageId = fields.get('Duyuru numarası');
+  const winnersText = fields.get('Kazananlar');
+  const winners = winnersText && winnersText !== 'Katılım yok' ? [...winnersText.matchAll(/<@(\d{17,20})>/g)].map(match => match[1]) : [];
+  return { type: 'draw', phase, hostId, channelId, messageId, endAt: Date.parse(embed.timestamp),
+    prize: fields.get('Ödül'), winnerCount: Number(fields.get('Kazanan sayısı')), emoji: fields.get('Emoji'),
+    ...(phase === 'ending' || phase === 'done' ? { winners } : {}) };
+}
 
 class Giveaways {
   constructor(client, { now = Date.now, pick = randomInt, scheduler = globalThis, track = work => void work } = {}) {
@@ -75,13 +122,18 @@ class Giveaways {
       storage = await guild.channels.create({ name: 'lux-cekilis-kayit', type: ChannelType.GuildText, topic: STORE_TOPIC,
         permissionOverwrites: [
           { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
-          { id: this.client.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] },
+          { id: this.client.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.EmbedLinks] },
         ], reason: 'Çekiliş kayıtları' });
     }
     if (!storage) return null;
+    const bot = await guild.members.fetchMe();
+    if (!storage.permissionsFor(bot)?.has(PermissionFlagsBits.EmbedLinks)) {
+      await storage.permissionOverwrites.edit(this.client.user.id, { EmbedLinks: true }, { reason: 'Çekiliş kayıtları için embed izni' });
+    }
     const messages = await allMessages(storage);
     const draws = new Map();
     const entries = [];
+    const legacy = [];
     for (const message of messages) {
       const record = decode(message, this.client.user.id);
       if (record?.type === 'draw' && ['active', 'ending', 'done'].includes(record.phase) &&
@@ -90,13 +142,19 @@ class Giveaways {
           Number.isInteger(record.winnerCount) && record.winnerCount > 0 && record.winnerCount <= 20 &&
           typeof record.prize === 'string' && record.prize.length <= 150) {
         draws.set(message.id, { id: message.id, record, message, participants: new Set() });
+        if (message.content?.startsWith(RECORD_PREFIX)) legacy.push({ message, record });
       } else if (record?.type === 'entry' && snowflake.test(record.drawId || '') && snowflake.test(record.userId || '')) {
         entries.push(record);
+        if (message.content?.startsWith(RECORD_PREFIX)) legacy.push({ message, record });
       }
     }
     for (const entry of entries) draws.get(entry.drawId)?.participants.add(entry.userId);
     const state = { storage, draws };
     this.guilds.set(guild.id, state);
+    for (const { message, record } of legacy) {
+      try { await message.edit(recordPayload(record)); }
+      catch (error) { console.warn('Eski çekiliş kaydı dönüştürülemedi:', message.id, error.code ?? error.message); }
+    }
     for (const draw of draws.values()) if (draw.record.phase !== 'done') this.schedule(guild, draw);
     return state;
   }
@@ -155,14 +213,14 @@ class Giveaways {
         const state = await this.load(interaction.guild, true);
         const r = { type: 'draw', phase: 'draft', channelId: interaction.channel.id, hostId: interaction.user.id,
           endAt: this.now() + duration, winnerCount, prize, emoji };
-        const recordMessage = await state.storage.send({ content: encode(r), allowedMentions: { parse: [] } });
+        const recordMessage = await state.storage.send(recordPayload(r));
         const draw = { id: recordMessage.id, record: r, message: recordMessage, participants: new Set() };
         let publicMessage;
         try {
           draw.record.phase = 'active';
           publicMessage = await interaction.channel.send(this.card(draw));
           draw.record.messageId = publicMessage.id;
-          await recordMessage.edit({ content: encode(draw.record), allowedMentions: { parse: [] } });
+          await recordMessage.edit(recordPayload(draw.record));
         } catch (error) {
           if (publicMessage) await publicMessage.delete().catch(() => {});
           await recordMessage.delete().catch(() => {});
@@ -190,7 +248,7 @@ class Giveaways {
             draw.record.phase !== 'active' || this.now() >= draw.record.endAt) return interaction.editReply('Bu çekiliş sona ermiş veya bulunamadı.');
         if (draw.participants.has(interaction.user.id)) return interaction.editReply('Bu çekilişe zaten katıldın.');
         try {
-          await state.storage.send({ content: encode({ type: 'entry', drawId: id, userId: interaction.user.id }), allowedMentions: { parse: [] } });
+          await state.storage.send(recordPayload({ type: 'entry', drawId: id, userId: interaction.user.id }));
         } catch (error) {
           // Discord may have accepted a request even when its response was lost.
           this.guilds.delete(interaction.guild.id);
@@ -217,7 +275,7 @@ class Giveaways {
         const winners = [];
         while (candidates.length && winners.length < draw.record.winnerCount) winners.push(candidates.splice(this.pick(candidates.length), 1)[0]);
         const ending = { ...draw.record, phase: 'ending', winners };
-        try { await draw.message.edit({ content: encode(ending), allowedMentions: { parse: [] } }); }
+        try { await draw.message.edit(recordPayload(ending)); }
         catch (error) { this.guilds.delete(guild.id); throw error; }
         draw.record = ending;
       }
@@ -226,7 +284,7 @@ class Giveaways {
       const message = await channel.messages.fetch(draw.record.messageId);
       await message.edit(this.card(draw));
       const done = { ...draw.record, phase: 'done' };
-      try { await draw.message.edit({ content: encode(done), allowedMentions: { parse: [] } }); }
+      try { await draw.message.edit(recordPayload(done)); }
       catch (error) { this.guilds.delete(guild.id); throw error; }
       draw.record = done;
     });

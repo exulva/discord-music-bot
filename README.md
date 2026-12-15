@@ -201,7 +201,13 @@ Link filtresi yaygın URL, alan adı ve IP biçimlerini; küfür filtresi yaygı
 
 Mesajları Yönet yetkisi olanlar `/çekiliş` komutunda ödül, süre (ör. `30sn`, `10dk`, `2saat`, `1gün`) ve isteğe bağlı kazanan sayısı seçer. Süre 10 saniye ile 30 gün arasındadır. Üyeler **Katıl** düğmesine basarak bir kez katılabilir; süre dolunca kazananlar rastgele seçilir ve çekiliş kartı güncellenir. `lux_cekilis` emojisi sunucuda bulunursa başlıkta gösterilir.
 
-Bot, katılımları özel `lux-cekilis-kayit` kanalında saklar. Bu kanal silinmemeli; sunucu yöneticileri erişebilir. Botun Kanalları Yönet yetkisi ve çekiliş kanalında Kanalı Görüntüle, Mesaj Gönder, Mesaj Geçmişini Oku ve Bağlantı Yerleştir yetkileri gerekir. Bot kapalıyken süresi dolan çekilişler yeniden başladığında tamamlanır.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:92d07dc4f2e704fe56170bf01f3c627a0a530ae708c0c4ad0db1e4fd20cbe98a -->
+
+Bot, çekiliş ve katılım kayıtlarını özel `lux-cekilis-kayit` kanalına embed olarak kaydeder; eski yazı kayıtları da korunarak embedlere dönüştürülür. Bu kanal silinmemeli; sunucu yöneticileri erişebilir. Botun Kanalları Yönet yetkisi ve çekiliş kanalında Kanalı Görüntüle, Mesaj Gönder, Mesaj Geçmişini Oku ve Bağlantı Yerleştir yetkileri gerekir. Kayıt kanalında Bağlantı Yerleştir yetkisi eksikse bot kendi izinlerini günceller; bunun için Rolleri Yönet yetkisi de gerekebilir. Bot kapalıyken süresi dolan çekilişler yeniden başladığında tamamlanır.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Test
 
