@@ -92,9 +92,21 @@ Duyurular hareketli megafon emojili başlık, ayraçlar, mesaj ve gönderen kiş
 - `/sil`: Kanaldaki son 1–100 mesajı siler; 14 günden eski mesajlar toplu silinmez. **Mesajları Yönet** ve bot için **Mesaj Geçmişini Oku** gerekir.
 - `/yavaş-mod`: Kanalın mesaj aralığını saniye cinsinden ayarlar (0 kapatır, en fazla 21600). **Kanalları Yönet** gerekir.
 - `/rol-ver` ve `/rol-al`: Üyeye rol verir veya alır. **Rolleri Yönet** gerekir; rol hem yetkilinin hem botun en yüksek rolünden aşağıda olmalı.
-- `/kullanıcı-bilgi`: Üyenin hesap ve sunucuya katılma tarihini gösterir; üye seçilmezse komutu kullanan kişiyi gösterir.
+<!-- coderabbit-ai-generated:v1 -->
 
-Yönetim işlemleri için hedef üye, yetkili ve botun rol sıralamasına uygun olmalı. Sonuçlar komutu kullanan kişiye embed olarak gösterilir.
+<!-- coderabbit-ai-generated-section:v1:97cf4c1009914c97ca0d482a1c41ad17d32504dd08ca1045ad31559b637c27a4 -->
+
+- `/kullanıcı-bilgi`: Her üye kullanabilir; sonuç kanalda herkese görünür. Üyenin hesap ve sunucuya katılma tarihini gösterir; üye seçilmezse komutu kullanan kişiyi gösterir.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c1a3de512ad9095559675bd7759131a3ce5e2483a09fdadfe653a1cc7dcd067d -->
+
+Yönetim işlemleri için hedef üye, yetkili ve botun rol sıralamasına uygun olmalı. Yönetim işlemlerinin sonuçları komutu kullanan kişiye özel embed olarak gösterilir.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Discloud ile barındırma
 

@@ -1,5 +1,8 @@
 const { ChannelType, EmbedBuilder, InteractionContextType, MessageFlags, PermissionFlagsBits, SlashCommandBuilder } = require('discord.js');
 
+const LOGO = '<:loogo:1580703247981871305>';
+const LOGO_URL = 'https://cdn.discordapp.com/emojis/1580703247981871305.png';
+const LUX_EMOJI = '<a:active_lux:1582062390584021032>';
 const specs = {
   'sustur': { description: 'Bir üyeyi belirli süre sustur', permission: PermissionFlagsBits.ModerateMembers },
   'sil': { description: 'Bu kanaldaki son mesajları sil', permission: PermissionFlagsBits.ManageMessages },
@@ -36,7 +39,7 @@ async function execute(interaction) {
   if (!spec || !interaction.inGuild() || (spec.permission && !interaction.memberPermissions?.has(spec.permission))) {
     return interaction.reply({ ...card('İşlem yapılamadı', 'Bu komut için gerekli yetkiniz yok.', 0xed4245), flags: MessageFlags.Ephemeral });
   }
-  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  await interaction.deferReply(interaction.commandName === 'kullanıcı-bilgi' ? {} : { flags: MessageFlags.Ephemeral });
   const done = (title, description, color) => interaction.editReply(card(title, description, color));
   try {
     const { guild, channel, options, commandName: name } = interaction;
@@ -56,7 +59,20 @@ async function execute(interaction) {
     const user = options.getUser('kullanıcı') || interaction.user;
     const target = await guild.members.fetch(user.id);
     if (name === 'kullanıcı-bilgi') {
-      return done('Kullanıcı bilgisi', `**Kullanıcı:** <@${target.id}>\n**ID:** ${target.id}\n**Hesap oluşturulması:** ${timestamp(target.user.createdTimestamp)}\n**Sunucuya katılım:** ${timestamp(target.joinedTimestamp)}\n**Rol sayısı:** ${Math.max(0, target.roles.cache.size - 1)}`);
+      const embed = new EmbedBuilder()
+        .setAuthor({ name: 'Lux Technologies • Kullanıcı Bilgisi', iconURL: LOGO_URL })
+        .setTitle(`${LOGO} Kullanıcı Profili`)
+        .setDescription(`${LUX_EMOJI} **Lux Technologies**`)
+        .setThumbnail(target.displayAvatarURL({ size: 256 }))
+        .addFields(
+          { name: '👤 Kullanıcı', value: `<@${target.id}>`, inline: true },
+          { name: '🆔 Kullanıcı ID', value: `\`${target.id}\``, inline: true },
+          { name: '📅 Hesap oluşturulması', value: timestamp(target.user.createdTimestamp), inline: true },
+          { name: '📥 Sunucuya katılım', value: timestamp(target.joinedTimestamp), inline: true },
+          { name: '🎭 Rol sayısı', value: String(Math.max(0, target.roles.cache.size - 1)), inline: true },
+        )
+        .setColor(0x5865f2).setFooter({ text: 'Lux Technologies' }).setTimestamp();
+      return interaction.editReply({ embeds: [embed], allowedMentions: { parse: [] } });
     }
     const actor = await guild.members.fetch(interaction.user.id);
     const bot = await guild.members.fetchMe();
