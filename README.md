@@ -82,7 +82,23 @@ Duyurular hareketli megafon emojili başlık, ayraçlar, mesaj ve gönderen kiş
 
 <!-- coderabbit-ai-generated-section:v1:28df59b9c2796343365b46d38643eb5e1512f2ff44ddd00b5551bb699b99b319 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d25b64be58bfd839ae5d7e9982e7c087d36f56f28d912215f5b634878fb91bfc -->
+
+## Yönetim komutları
+
+- `/sustur`: Üyeyi 1–40320 dakika susturur; neden isteğe bağlıdır. Hem yetkili hem bot **Üyeleri Zaman Aşımına Uğrat** yetkisine sahip olmalı.
+- `/sil`: Kanaldaki son 1–100 mesajı siler; 14 günden eski mesajlar toplu silinmez. **Mesajları Yönet** ve bot için **Mesaj Geçmişini Oku** gerekir.
+- `/yavaş-mod`: Kanalın mesaj aralığını saniye cinsinden ayarlar (0 kapatır, en fazla 21600). **Kanalları Yönet** gerekir.
+- `/rol-ver` ve `/rol-al`: Üyeye rol verir veya alır. **Rolleri Yönet** gerekir; rol hem yetkilinin hem botun en yüksek rolünden aşağıda olmalı.
+- `/kullanıcı-bilgi`: Üyenin hesap ve sunucuya katılma tarihini gösterir; üye seçilmezse komutu kullanan kişiyi gösterir.
+
+Yönetim işlemleri için hedef üye, yetkili ve botun rol sıralamasına uygun olmalı. Sonuçlar komutu kullanan kişiye embed olarak gösterilir.
+
 ## Discloud ile barındırma
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Discloud'un ücretsiz planı bot barındırmayı destekler; bellek ve otomatik yeniden başlatma gibi plan sınırlamaları vardır. Depodaki discloud.config, komutu kaydedip botu başlatacak şekilde hazırlanmıştır.
 

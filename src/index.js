@@ -4,6 +4,7 @@ const duyuru = require('./duyuru');
 const ticket = require('./ticket');
 const moderation = require('./moderation');
 const enforcement = require('./enforcement');
+const management = require('./management');
 const { Automations, kinds } = require('./automations');
 const { detect, fromFlags } = require('./automation-intents');
 const { Giveaways, JOIN_PREFIX } = require('./giveaway');
@@ -90,6 +91,7 @@ async function handleInteraction(interaction) {
       if (interaction.commandName === duyuru.data.name) await duyuru.execute(interaction);
       else if (interaction.commandName === ticket.data.name) await ticket.execute(interaction);
       else if (moderation.definitions[interaction.commandName]) await moderation.execute(interaction);
+      else if (Object.hasOwn(management.specs, interaction.commandName)) await management.execute(interaction);
       else if (kinds[interaction.commandName] || interaction.commandName === 'otomatik-cevap') await automations.execute(interaction);
       else if (interaction.commandName === 'çekiliş') await giveaways.create(interaction);
       else if (interaction.commandName === 'blacklist') await enforcement.blacklist(interaction);

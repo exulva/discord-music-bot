@@ -13,8 +13,8 @@ test('uygulama kimliği verilmediğinde Discord üzerinden alınıp komut kayded
   assert.equal(calls[0][1], Routes.currentApplication());
   assert.equal(calls[1][1], Routes.applicationCommands('123'));
   const body = calls[1][2].body;
-  assert.deepEqual(body.map(command => command.name), ['duyuru', 'destek-paneli', 'çekiliş', 'link-engel', 'küfür-engel', 'otorol', 'hoşgeldin', 'sayaç', 'log-kanalı', 'otomatik-cevap', 'blacklist', 'lock', 'unlock']);
-  for (const command of body.slice(-3)) assert.deepEqual(command.contexts, [InteractionContextType.Guild]);
+  assert.deepEqual(body.map(command => command.name), ['duyuru', 'destek-paneli', 'çekiliş', 'link-engel', 'küfür-engel', 'otorol', 'hoşgeldin', 'sayaç', 'log-kanalı', 'otomatik-cevap', 'blacklist', 'lock', 'unlock', 'sustur', 'sil', 'yavaş-mod', 'rol-ver', 'rol-al', 'kullanıcı-bilgi']);
+  for (const command of body.slice(-9)) assert.deepEqual(command.contexts, [InteractionContextType.Guild]);
 });
 
 test('verilen uygulama ve sunucu kimlikleri kullanılarak sunucuya kayıt yapılır', async () => {

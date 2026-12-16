@@ -31,6 +31,7 @@ async function startStub({ failDetection = false } = {}) {
     './ticket': { data: { name: 'destek-paneli' }, claim: async () => calls.push('ticket-claim') },
     './moderation': { definitions: {}, syncRoles: async () => {} },
     './enforcement': {}, './automations': { Automations, kinds: { otorol: {} } },
+    './management': { specs: { 'sil': {} }, execute: async () => calls.push('management-command') },
     './automation-intents': { detect: async () => { if (failDetection) throw new Error('unavailable'); return features; }, fromFlags: () => base },
     './giveaway': { Giveaways: class { async recover() {} }, JOIN_PREFIX: 'join:' },
     './system-status': { SystemStatus: class { async start() {} } },
@@ -55,8 +56,9 @@ test('bot başlangıcı etkin intentleri kullanır ve olaylarla komutu otomasyon
   f.client.emit(Events.MessageDelete, {});
   f.client.emit(Events.MessageCreate, {});
   f.client.emit(Events.InteractionCreate, { isChatInputCommand: () => true, commandName: 'otorol' });
+  f.client.emit(Events.InteractionCreate, { isChatInputCommand: () => true, commandName: 'sil' });
   await new Promise(resolve => setImmediate(resolve));
-  for (const expected of ['recover', 'member-add', 'member-update', 'channel-create', 'channel-delete', 'message-delete', 'auto-message', 'ticket-claim', 'command']) assert.ok(f.calls.includes(expected), expected);
+  for (const expected of ['recover', 'member-add', 'member-update', 'channel-create', 'channel-delete', 'message-delete', 'auto-message', 'ticket-claim', 'command', 'management-command']) assert.ok(f.calls.includes(expected), expected);
 });
 
 test('Discord uygulama bayrakları okunamazsa bot temel intentlerle giriş yapar', async () => {
