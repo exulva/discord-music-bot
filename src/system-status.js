@@ -4,6 +4,7 @@ const DEFAULT_CHANNEL_ID = '1580929484134289479';
 const STATUS_MARKER = 'LUX TECHNOLOGIES • Sistem Durumu';
 const INTERVAL_MS = 15 * 60 * 1000;
 const ACTIVE_EMOJI = '<a:active_lux:1582062390584021032>';
+const CLOSING_EMOJI = '<:sistem_11:1582831298735771732>';
 const LOGO_URL = 'https://cdn.discordapp.com/emojis/1580703247981871305.png';
 const requiredPermissions = [
   PermissionFlagsBits.ViewChannel,
@@ -59,7 +60,7 @@ class SystemStatus {
         .setColor(closing ? 0xed4245 : 0x2ecc71)
         .setAuthor({ name: 'LUX TECHNOLOGIES', iconURL: LOGO_URL })
         .setTitle(closing ? 'KAPANIŞ' : opening ? 'AÇILIŞ' : 'SİSTEM DURUMU')
-        .setDescription(closing ? '🔴 Sistem kapatılıyor.' : opening ? `${ACTIVE_EMOJI} Sistem başarıyla başlatıldı!` : `${ACTIVE_EMOJI} Sistem çalışıyor.`)
+        .setDescription(closing ? `${CLOSING_EMOJI} Sistem kapatılıyor.` : opening ? `${ACTIVE_EMOJI} Sistem başarıyla başlatıldı!` : `${ACTIVE_EMOJI} Sistem çalışıyor.`)
         .addFields(
           { name: 'DURUM', value: closing ? 'KAPATILIYOR' : 'AKTİF' },
           { name: 'SUNUCU', value: channel.guild.name },

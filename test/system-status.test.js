@@ -62,7 +62,7 @@ test('istenen emojiler açılış, güncelleme ve kapanış kartlarında kullan�
   await status.publish('active');
   assert.equal(f.messages[0].embeds[0].description, '<a:active_lux:1582062390584021032> Sistem çalışıyor.');
   await status.stop();
-  assert.equal(f.messages[0].embeds[0].description, '🔴 Sistem kapatılıyor.');
+  assert.equal(f.messages[0].embeds[0].description, '<:sistem_11:1582831298735771732> Sistem kapatılıyor.');
   assert.equal(f.messages[0].embeds[0].author.icon_url, 'https://cdn.discordapp.com/emojis/1580703247981871305.png');
   assert.equal(f.messages.length, 1);
 });
