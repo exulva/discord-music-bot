@@ -43,8 +43,9 @@ const requiredPermissions = [
   PermissionFlagsBits.ManageRoles,
 ];
 const categories = {
+  meisfur: { label: 'Meisfur’a Ulaş', description: 'Meisfur’a iletmek istediğiniz mesajı yazın', emoji: '💌' },
+  diger: { label: 'Genel Sorular', description: 'Sunucuyla ilgili sorularınızı sorun', emoji: '❓', custom: 'ticket_soru' },
   oneri: { label: 'Öneri / Talep', description: 'Öneri ve taleplerinizi paylaşın', emoji: '💡', custom: 'ticket_simgesi' },
-  diger: { label: 'Diğer', description: 'Genel sorular ve diğer konular', emoji: '❓', custom: 'ticket_soru' },
 };
 
 async function withTicketUpdate(channelId, task) {
@@ -89,19 +90,20 @@ const data = new SlashCommandBuilder()
   .setDescription('Lux Technologies destek panelini gönderir.')
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
   .addRoleOption(option => option.setName('yetkili').setDescription('Talepleri görecek yetkili rolü').setRequired(true))
+  .addRoleOption(option => option.setName('meisfur').setDescription('Meisfur’a Ulaş taleplerini alacak rol (varsayılan: yetkili)'))
   .addChannelOption(option => option.setName('kategori').setDescription('Taleplerin açılacağı kategori (isteğe bağlı)').addChannelTypes(ChannelType.GuildCategory));
 
-function panelId(roleId, categoryId) {
-  return `${PANEL_PREFIX}${roleId}:${categoryId || '0'}`;
+function panelId(roleId, categoryId, meisfurId) {
+  return `${PANEL_PREFIX}${roleId}:${categoryId || '0'}${meisfurId ? ':' + meisfurId : ''}`;
 }
 
 function parsePanelId(id) {
-  const match = /^lux-ticket:open:(\d{17,20}):(0|\d{17,20})$/.exec(id);
-  return match ? { roleId: match[1], categoryId: match[2] === '0' ? null : match[2] } : null;
+  const match = /^lux-ticket:open:(\d{17,20}):(0|\d{17,20})(?::(\d{17,20}))?$/.exec(id);
+  return match ? { roleId: match[1], categoryId: match[2] === '0' ? null : match[2], meisfurId: match[3] } : null;
 }
 
 function parseModalId(id) {
-  const match = /^lux-ticket:submit:(\d{17,20}):(0|\d{17,20}):(oneri|diger)$/.exec(id);
+  const match = /^lux-ticket:submit:(\d{17,20}):(0|\d{17,20}):(oneri|diger|meisfur)$/.exec(id);
   return match ? { roleId: match[1], categoryId: match[2] === '0' ? null : match[2], selection: match[3] } : null;
 }
 
@@ -114,7 +116,7 @@ function topic(status, ownerId, roleId, starterId) {
   return `${TOPIC_PREFIX}${status}:${ownerId}:${roleId}${starterId ? `:${starterId}` : ''}`;
 }
 
-async function buildPanel(guild, roleId, categoryId) {
+async function buildPanel(guild, roleId, categoryId, meisfurId) {
   let emojis;
   try {
     emojis = await guild.emojis.fetch();
@@ -123,11 +125,9 @@ async function buildPanel(guild, roleId, categoryId) {
   }
   const findEmoji = name => emojis?.find(emoji => emoji.name === name && emoji.available !== false);
   const titleEmoji = findEmoji('baslik_destek');
-  const suggestionEmoji = findEmoji('ticket_simgesi');
-  const questionEmoji = findEmoji('ticket_soru');
   const displayed = (emoji, fallback) => emoji ? `<${emoji.animated ? 'a' : ''}:${emoji.name}:${emoji.id}>` : fallback;
   const select = new StringSelectMenuBuilder()
-    .setCustomId(panelId(roleId, categoryId))
+    .setCustomId(panelId(roleId, categoryId, meisfurId))
     .setPlaceholder('Bir talep kategorisi seçin...')
     .addOptions(Object.entries(categories).map(([value, item]) => {
       const emoji = item.custom ? findEmoji(item.custom) : null;
@@ -142,10 +142,9 @@ async function buildPanel(guild, roleId, categoryId) {
     .setAccentColor(0x3b82f6)
     .addTextDisplayComponents(text => text.setContent(`# ${displayed(titleEmoji, '🎫')} Lux Technologies Destek Merkezi`))
     .addTextDisplayComponents(text => text.setContent('Lux Technologies Destek Ekibi olarak topluluğumuza hızlı ve adil destek sağlamak için buradayız.'))
-    .addTextDisplayComponents(text => text.setContent([
-      `• ${displayed(suggestionEmoji, '💡')} **Öneri / Talep:** Öneri ve taleplerinizi paylaşın.`,
-      `• ${displayed(questionEmoji, '❓')} **Diğer:** Genel sorular ve diğer konular.`,
-    ].join('\n')))
+    .addTextDisplayComponents(text => text.setContent(Object.values(categories).map(item =>
+      `• ${displayed(item.custom && findEmoji(item.custom), item.emoji)} **${item.label}:** ${item.description}.`
+    ).join('\n')))
     .addTextDisplayComponents(text => text.setContent('› *Talep açmak için aşağıdaki menüden ilgili kategoriyi seçiniz:*'))
     .addSeparatorComponents(separator => separator.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
     .addActionRowComponents(new ActionRowBuilder().addComponents(select));
@@ -159,9 +158,10 @@ async function execute(interaction) {
   }
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const role = interaction.options.getRole('yetkili', true);
+  const meisfur = interaction.options.getRole('meisfur');
   const selectedCategory = interaction.options.getChannel('kategori');
   const category = selectedCategory ? await interaction.guild.channels.fetch(selectedCategory.id) : null;
-  if (role.id === interaction.guild.id) {
+  if (role.id === interaction.guild.id || meisfur?.id === interaction.guild.id) {
     await interaction.editReply('@everyone yetkili rolü olarak seçilemez.');
     return;
   }
@@ -175,7 +175,7 @@ async function execute(interaction) {
     await interaction.editReply('Botun talep kanalları için Kanalları Yönet, Rolleri Yönet, Kanalı Görüntüle, Mesaj Gönder, Bağlantı Yerleştir ve Mesaj Geçmişini Oku yetkilerine ihtiyacı var.');
     return;
   }
-  const { container, missing } = await buildPanel(interaction.guild, role.id, category?.id);
+  const { container, missing } = await buildPanel(interaction.guild, role.id, category?.id, meisfur?.id);
   await interaction.channel.send({ flags: MessageFlags.IsComponentsV2, components: [container], allowedMentions: { parse: [] } });
   await interaction.editReply(missing.length
     ? `Destek paneli gönderildi. Şu emojiler sunucuda bulunamadığı için geçici simge kullanıldı: ${missing.join(', ')}.`
@@ -184,15 +184,17 @@ async function execute(interaction) {
 
 async function open(interaction) {
   const panel = parsePanelId(interaction.customId);
-  const selected = categories[interaction.values[0]];
+  const selection = interaction.values[0];
   if (!interaction.inGuild() || !panel) {
     await interaction.reply({ content: 'Bu destek paneli geçersiz.', flags: MessageFlags.Ephemeral });
     return;
   }
-  if (!selected) {
+  if (!Object.hasOwn(categories, selection)) {
     await interaction.reply({ content: 'Bu kategori kaldırıldı. Bir yetkili yeni destek paneli oluşturmalı.', flags: MessageFlags.Ephemeral });
     return;
   }
+  const direct = selection === 'meisfur' && panel.meisfurId;
+  const roleId = direct ? panel.meisfurId : panel.roleId;
   const input = new TextInputBuilder()
     .setCustomId('durum')
     .setLabel('Durumunuzu anlatınız')
@@ -202,8 +204,8 @@ async function open(interaction) {
     .setMaxLength(1000)
     .setRequired(true);
   const modal = new ModalBuilder()
-    .setCustomId(`${MODAL_PREFIX}${panel.roleId}:${panel.categoryId || '0'}:${interaction.values[0]}`)
-    .setTitle('Lux Technologies Destek')
+    .setCustomId(`${MODAL_PREFIX}${roleId}:${panel.categoryId || '0'}:${selection}`)
+    .setTitle(selection === 'meisfur' && !direct ? 'Meisfur’a Ulaş · Destek ekibi aracılığıyla' : categories[selection].label)
     .addComponents(new ActionRowBuilder().addComponents(input));
   await interaction.showModal(modal);
 }

@@ -52,7 +52,7 @@ function fixture({ existing = [], role = { id: roleId, mentionable: true }, botP
   return { interaction, guild, channel, replies, created, sent };
 }
 
-test('panel istenen özel emojileri ve iki kategoriyi içerir, bağlantı düğmesi içermez', async () => {
+test('panel istenen özel emojileri ve üç kategoriyi içerir, bağlantı düğmesi içermez', async () => {
   const emojis = new Collection([
     ['1', { id: '777777777777777771', name: 'baslik_destek', available: true, animated: true }],
     ['2', { id: '777777777777777772', name: 'ticket_soru', available: true, animated: false }],
@@ -66,9 +66,40 @@ test('panel istenen özel emojileri ve iki kategoriyi içerir, bağlantı düğm
   assert.match(data.components[2].content, /<:ticket_soru:777777777777777772>/);
   const controls = data.components.filter(component => component.type === 1).flatMap(row => row.components);
   assert.deepEqual(controls.map(control => control.type), [3]);
-  assert.deepEqual(controls[0].options.map(option => option.value), ['oneri', 'diger']);
+  assert.deepEqual(controls[0].options.map(option => option.value), ['meisfur', 'diger', 'oneri']);
+  assert.deepEqual(controls[0].options.map(option => option.label), ['Meisfur’a Ulaş', 'Genel Sorular', 'Öneri / Talep']);
   assert.doesNotMatch(JSON.stringify(data), /Ban İtirazı|Hata Bildirimi/);
   assert.equal(controls[0].custom_id, panelId);
+});
+
+test('panelden açılan talepler yalnızca ilgili role yönlendirilir', async () => {
+  const meisfurId = '888888888888888888';
+  for (const [selection, target, direct] of [
+    ['meisfur', meisfurId, true], ['diger', roleId, true], ['oneri', roleId, true], ['meisfur', roleId, false],
+  ]) {
+    const f = fixture();
+    const panel = fixture();
+    panel.interaction.memberPermissions = new PermissionsBitField(PermissionFlagsBits.ManageGuild);
+    panel.interaction.options = {
+      getRole: name => name === 'yetkili' ? { id: roleId } : direct ? { id: meisfurId } : null,
+      getChannel: () => null,
+    };
+    panel.interaction.channel = panel.channel;
+    await ticket.execute(panel.interaction);
+    const menu = panel.sent[0].components[0].toJSON().components.at(-1).components[0];
+    f.interaction.customId = menu.custom_id;
+    f.interaction.values = [selection];
+    f.interaction.showModal = async modal => {
+      f.interaction.customId = modal.toJSON().custom_id;
+      if (!direct) assert.match(modal.toJSON().title, /Destek ekibi/);
+    };
+    await ticket.open(f.interaction);
+    f.guild.roles.fetch = async id => ({ id, mentionable: true });
+    await ticket.submit(f.interaction);
+    assert.deepEqual(f.created[0].permissionOverwrites.map(entry => entry.id), [guildId, userId, target, botId]);
+    assert.deepEqual(f.sent[0].allowedMentions.roles, [target]);
+    assert.ok(f.sent[0].components[0].toJSON().components[0].content.endsWith(menu.options.find(option => option.value === selection).label));
+  }
 });
 
 test('eski panellerde kaldırılan kategoriler yeni talep oluşturmaz', async () => {

@@ -2,6 +2,7 @@ require('dotenv').config({ quiet: true });
 const { REST, Routes } = require('discord.js');
 const duyuru = require('./duyuru');
 const ticket = require('./ticket');
+const lock = require('./lock');
 const giveaway = require('./giveaway');
 
 async function deployCommands({ token, clientId, guildId }, rest) {
@@ -13,7 +14,7 @@ async function deployCommands({ token, clientId, guildId }, rest) {
   const route = guildId
     ? Routes.applicationGuildCommands(applicationId, guildId)
     : Routes.applicationCommands(applicationId);
-  const body = [duyuru.data, ticket.data, giveaway.data].map(command => {
+  const body = [duyuru.data, ticket.data, giveaway.data, lock.data].map(command => {
     const data = command.toJSON();
     if (guildId) delete data.contexts;
     return data;

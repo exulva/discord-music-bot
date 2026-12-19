@@ -80,14 +80,25 @@ async function setup(guild, botId) {
       roleMap[spec.key] = role;
     }
     const categories = {};
+    const conflicts = result.errors;
     for (const spec of categorySpecs) {
       const category = unique(channelCollection, spec.name);
-      if (category && category.type !== ChannelType.GuildCategory) throw new Error(`${spec.name} adı başka bir kanal türünde kullanılıyor.`);
+      if (category && category.type !== ChannelType.GuildCategory) conflicts.push(`<#${category.id}> (${spec.name}) kategori değil.`);
       categories[spec.name] = category;
       for (const name of spec.channels) {
         const channel = unique(channelCollection, name);
-        if (channel && (channel.type !== spec.type || !category || channel.parentId !== category.id)) throw new Error(`${name} başka bir kategoride veya kanal türünde bulunuyor.`);
+        if (!channel) continue;
+        if (channel.type !== spec.type) {
+          const expected = spec.type === ChannelType.GuildVoice ? 'ses' : 'metin';
+          conflicts.push(`<#${channel.id}> (${name}) için ${expected} kanalı gerekiyor.`);
+        } else if (!category || channel.parentId !== category.id) {
+          conflicts.push(`<#${channel.id}> (${name}) başka bir kategoride veya kategorisiz. Hedef: **${spec.name}**.`);
+        }
       }
+    }
+    if (conflicts.length) {
+      conflicts[0] += ' Çakışan kanal adlarının başına `eski-` ekleyip `.meisfur` yaz.';
+      return result;
     }
     for (const name of ['OUR SPACE', 'STAFF']) {
       const privateCategory = categories[name];

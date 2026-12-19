@@ -92,7 +92,15 @@ Duyurular hareketli megafon emojili başlık, ayraçlar, mesaj ve gönderen kiş
 
 ## Aktif komutlar
 
-`/duyuru`, `/destek-paneli` ve `/çekiliş` kullanılabilir.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9d5b80f6b611ea624c332545bf63ace3007b61be943ac6a83c8c1ce2b6a10857 -->
+
+`/duyuru`, `/destek-paneli`, `/çekiliş` ve `/lock` kullanılabilir.
+
+`/lock` bulunduğunuz metin veya duyuru kanalında yazmayı ve başlıklara mesaj göndermeyi yönetimle sınırlar. Komutu `♡ administrator` (Kanalları Yönet ve Rolleri Yönet izinleriyle) ve Discord yöneticileri kullanabilir. Botun da bu iki izne ihtiyacı vardır. Kilit kanalın görünürlüğünü değiştirmez. `.meisfur` yeniden çalıştırıldığında kurulum kapsamındaki kanalların izinleri sıfırlanır.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
@@ -162,7 +170,15 @@ Tokeni artık göremiyorsanız Discord Developer Portal'da sıfırlayıp yenisin
 
 ## Lux Technologies destek sistemi
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8cb4a83da6b3b3dae6db5b7bcbd2170ab7dc814c09f2b289330f916d1996474a -->
+
 Sunucu yöneticisi, panelin görünmesini istediği kanalda /destek-paneli komutunu çalıştırır. Zorunlu yetkili seçeneği talepleri görecek rolü, isteğe bağlı kategori seçeneği ise talep kanallarının açılacağı Discord kategorisini belirler.
+
+**Genel Sorular** ve **Öneri / Talep** seçilen yetkili rolüne gider. **Meisfur’a Ulaş** için `meisfur` alanında `♡ meisfur` rolünü seçerseniz bu taleplerde yetkili rolünün yerine o rol etiketlenir ve kanala erişir. Alan boşsa destek ekibi ilgilenir. Yeni menüyü göstermek için paneli yeniden gönderin.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 

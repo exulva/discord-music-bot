@@ -2,6 +2,7 @@ require('dotenv').config({ quiet: true });
 const { Client, Events, MessageFlags, Partials } = require('discord.js');
 const duyuru = require('./duyuru');
 const ticket = require('./ticket');
+const lock = require('./lock');
 const moderation = require('./moderation');
 const meisfur = require('./meisfur');
 const messageContent = require('./message-content');
@@ -83,6 +84,7 @@ async function handleInteraction(interaction) {
     if (interaction.isChatInputCommand()) {
       if (interaction.commandName === duyuru.data.name) await duyuru.execute(interaction);
       else if (interaction.commandName === ticket.data.name) await ticket.execute(interaction);
+      else if (interaction.commandName === lock.data.name) await lock.execute(interaction);
       else if (interaction.commandName === 'çekiliş') await giveaways.create(interaction);
     } else if (interaction.isStringSelectMenu() && interaction.customId.startsWith(ticket.PANEL_PREFIX)) {
       await ticket.open(interaction);

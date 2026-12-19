@@ -138,6 +138,24 @@ test('tekrarlanan veya yanlış yerdeki kanallar hiçbir değişiklik yapılmada
   assert.equal(f.changes.length, 0);
 });
 
+test('çakışan kanallar birlikte gösterilir ve adları ayrılınca kurulum tamamlanır', async () => {
+  const f = fixture();
+  const roller = f.makeChannel('roller', ChannelType.GuildText, null);
+  const sohbet = f.makeChannel('sohbet', ChannelType.GuildText, null);
+  f.channels.set(roller.id, roller);
+  f.channels.set(sohbet.id, sohbet);
+  const result = await setup(f.guild, 'bot');
+  assert.match(result.errors[0], /roller.*WELCOME.*eski-.*meisfur/);
+  assert.match(result.errors[1], /sohbet.*ses kanalı/);
+  assert.equal(f.changes.length, 0);
+  roller.name = 'eski-roller';
+  sohbet.name = 'eski-sohbet';
+  const retry = await setup(f.guild, 'bot');
+  assert.deepEqual(retry.errors, []);
+  assert.equal(retry.channels.length, 18);
+  assert.equal(f.channels.get(roller.id), roller);
+});
+
 test('VIP ve Dost sohbet kanallarında yavaş modu atlar ve fotoğraf gönderebilir', async () => {
   const f = fixture();
   const result = await setup(f.guild, 'bot');
