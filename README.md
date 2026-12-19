@@ -133,7 +133,13 @@ Yalnızca `1552310470071943290` kimlikli kullanıcı sunucuda `.meisfur` yazarak
 
 `♡ Dost` ve `♡ vip` sohbet kanallarında yavaş modu atlayabilir ve fotoğraf gönderebilir. Mevcut `♡ special` rolü varsa üyeleri korunarak `♡ Dost` olarak yeniden adlandırılır; ikisi de varsa işlem güvenlik için durur. Aynı adlı farklı kanal veya rol çakışmalarında işlem durur; mevcut kanal ve roller silinmez.
 
-OUR SPACE kanalları kategori izinlerine eşitlenir. STAFF kategorisi ve staff-chat yönetim ve moderatörlere açıktır; staff-log daha dar erişim için kategoriyle eşitlenmez. Discord'un Administrator yetkisi ve sunucu sahipliği tüm kanal kısıtlamalarını aşar. Tamamlanma kartı oluşturulanları, uygulanan izinleri ve hataları gösterir. Kısmi başarısızlıkta hata giderildikten sonra komut tekrar çalıştırılabilir.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9a54e0fb16bbc40d3bb2a2ef7b96a99d1f22fe63194fffc2bd998a3dfaae54ad -->
+
+OUR SPACE ve STAFF kanalları kendi kategori izinlerine eşitlenir. STAFF kanalları owner, co-owner, administrator, moderator ve helper rollerine açıktır. Discord'un Administrator yetkisi ve sunucu sahipliği tüm kanal kısıtlamalarını aşar. Tamamlanma kartı oluşturulanları, uygulanan izinleri ve hataları gösterir. Kısmi başarısızlıkta hata giderildikten sonra komut tekrar çalıştırılabilir.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Discloud ile barındırma
 

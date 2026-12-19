@@ -71,7 +71,7 @@ test('belirtilen roller ve kanallar kurulup güvenli izinler uygulanır; tekrar�
   assert.deepEqual(again.roles, []);
   assert.deepEqual(again.categories, []);
   assert.deepEqual(again.channels, []);
-  assert.equal(f.changes.filter(change => change[0] === 'lock').length, 5);
+  assert.equal(f.changes.filter(change => change[0] === 'lock').length, 6);
   assert.equal(f.roles.size, roleSpecs.length);
 });
 
@@ -102,7 +102,7 @@ test('VIP ve Dost sohbet kanallarında yavaş modu atlar ve fotoğraf gönderebi
   }
 });
 
-test('staff-chat moderatöre, staff-log ise sadece üst yönetime açıktır', async () => {
+test('her iki STAFF kanalı belirtilen beş role açıktır', async () => {
   const f = fixture();
   assert.deepEqual((await setup(f.guild, 'bot')).errors, []);
   const roleId = name => [...f.roles.values()].find(role => role.name === name).id;
@@ -110,21 +110,25 @@ test('staff-chat moderatöre, staff-log ise sadece üst yönetime açıktır', a
   const staff = channel('STAFF'); const chat = channel('staff-chat'); const log = channel('staff-log');
   assert.ok(staff.overwrites.find(item => item.id === f.guild.id).deny.includes(P.ViewChannel));
   assert.deepEqual(chat.overwrites, staff.overwrites);
-  assert.ok(chat.overwrites.some(item => item.id === roleId('♡ moderator')));
-  assert.ok(log.overwrites.find(item => item.id === roleId('♡ moderator')).deny.includes(P.ViewChannel));
-  for (const name of ['♡ owner', '♡ co-owner', '♡ administrator']) assert.ok(log.overwrites.some(item => item.id === roleId(name)));
-  assert.ok(!log.overwrites.some(item => item.id === roleId('♡ helper')));
+  assert.deepEqual(log.overwrites, staff.overwrites);
+  for (const name of ['♡ owner', '♡ co-owner', '♡ administrator', '♡ moderator', '♡ helper']) {
+    for (const item of [chat, log]) assert.ok(item.overwrites.find(overwrite => overwrite.id === roleId(name)).allow.includes(P.ViewChannel), `${name}: ${item.name}`);
+  }
+  for (const name of ['♡ member', '♡ vip', '♡ Dost', '♡ newcomer']) {
+    for (const item of [chat, log]) assert.ok(!item.overwrites.some(overwrite => overwrite.id === roleId(name)), `${name}: ${item.name}`);
+  }
 });
 
-test('mevcut staff-log ayrık izinleri doğrulanamıyorsa kategori genişletilmez', async () => {
+test('mevcut STAFF kanalları kategoriyle eşitlenir ve önceki kısıt kaldırılır', async () => {
   const f = fixture();
   assert.deepEqual((await setup(f.guild, 'bot')).errors, []);
   const log = [...f.channels.values()].find(channel => channel.name === 'staff-log');
-  log.permissionOverwrites.set = async () => { log.permissionsLocked = true; };
-  const changesBefore = f.changes.length;
+  log.overwrites = [{ id: f.guild.id, deny: [P.ViewChannel] }];
+  log.permissionsLocked = false;
   const result = await setup(f.guild, 'bot');
-  assert.match(result.errors[0], /staff-log.*bağlı kaldı/);
-  assert.ok(!f.changes.slice(changesBefore).some(change => change[0] === 'overwrite' && change[1] === 'STAFF'));
+  assert.deepEqual(result.errors, []);
+  assert.equal(log.permissionsLocked, true);
+  assert.deepEqual(log.overwrites, [...f.channels.values()].find(channel => channel.name === 'STAFF').overwrites);
 });
 
 test('eski special rolü korunup Dost olarak yeniden adlandırılır', async () => {

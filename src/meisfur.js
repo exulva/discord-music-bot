@@ -32,7 +32,7 @@ function resultCard(result) {
   const list = values => values.length ? values.map(value => `• ${value}`).join('\n').slice(0, 1000) : 'Yok';
   return { embeds: [new EmbedBuilder().setColor(result.errors.length ? 0xe67e22 : 0xff69b4)
     .setTitle('♡ Meisfur · Sunucu düzeni')
-    .setDescription('Administrator özel kanalları görebilir. STAFF-log, farklı erişim için kategoriyle eşitlenmez.')
+    .setDescription('Administrator yetkisi özel kanalları da görüntüleyebilir.')
     .addFields(
       { name: 'Oluşturulan kategoriler', value: list(result.categories) },
       { name: 'Oluşturulan kanallar', value: list(result.channels) },
@@ -59,9 +59,7 @@ function permissionSets(guild, roles, botId) {
         ...(['vip', 'dost'].includes(key) ? [P.BypassSlowmode, P.AttachFiles] : [])] }))],
     'VOICE': [{ id: everyone, allow: [P.ViewChannel], deny: [P.Connect] }, bot,
       ...members.map(key => ({ id: roles[key].id, allow: [P.ViewChannel, P.Connect, P.Speak] }))],
-    'STAFF': { category: privateSet(['owner', 'coOwner', 'administrator', 'moderator']) },
-    'staff-chat': privateSet(['owner', 'coOwner', 'administrator', 'moderator']),
-    'staff-log': [...privateSet(['owner', 'coOwner', 'administrator']), { id: roles.moderator.id, deny: [P.ViewChannel] }],
+    'STAFF': { category: privateSet(['owner', 'coOwner', 'administrator', 'moderator', 'helper']) },
   };
 }
 async function setup(guild, botId) {
@@ -127,17 +125,6 @@ async function setup(guild, botId) {
     for (const spec of categorySpecs) {
       step = `${spec.name} kategorisi`;
       let category = categories[spec.name];
-      if (spec.name === 'STAFF' && category) {
-        const existingLog = unique(channelCollection, 'staff-log');
-        if (existingLog) {
-          step = 'staff-log gizliliği';
-          await existingLog.permissionOverwrites.set(overwrites['staff-log'], reason);
-          if (existingLog.permissionsLocked !== false) {
-            throw new Error('staff-log kategoriyle bağlı kaldı; ayrı izinler doğrulanamadı.');
-          }
-          step = `${spec.name} kategorisi`;
-        }
-      }
       if (!category) {
         category = await guild.channels.create({ name: spec.name, type: ChannelType.GuildCategory,
           ...(['OUR SPACE', 'STAFF'].includes(spec.name) && { permissionOverwrites: overwrites[spec.name].category }), reason });
@@ -152,7 +139,7 @@ async function setup(guild, botId) {
         if (!existing) {
           await guild.channels.create({ name, type: spec.type, parent: category.id, permissionOverwrites: selected, reason });
           result.channels.push(name);
-        } else if (spec.name === 'OUR SPACE' || name === 'staff-chat') {
+        } else if (['OUR SPACE', 'STAFF'].includes(spec.name)) {
           await existing.lockPermissions();
         } else {
           await existing.permissionOverwrites.set(selected, reason);
