@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const { Events, Partials, MessageFlags, GatewayIntentBits } = require('discord.js');
 
-async function fixture() {
+async function fixture({ content = true, failDetection = false, ensureRules } = {}) {
   const calls = []; let client; let options;
   class Client {
     constructor(opts) { options = opts; client = this; this.handlers = new Map(); this.user = { id: 'bot', tag: 'Bot' }; this.guilds = { cache: new Map([['existing', { id: 'existing' }]]) }; }
@@ -17,7 +17,12 @@ async function fixture() {
     dotenv: { config() {} }, 'discord.js': { Client, Events, Partials, MessageFlags, GatewayIntentBits },
     './duyuru': { data: { name: 'duyuru' }, execute: async () => calls.push('duyuru') },
     './ticket': { data: { name: 'destek-paneli' }, claim: async () => calls.push('ticket-claim'), execute: async () => calls.push('ticket') },
-    './moderation': { ensureRules: async (guild, botId) => calls.push(['moderation', guild.id, botId]) },
+    './moderation': { ensureRules: ensureRules ?? (async (guild, botId) => calls.push(['moderation', guild.id, botId])) },
+    './meisfur': { handle: async () => calls.push('meisfur') },
+    './message-content': {
+      detect: async () => { if (failDetection) throw new Error('unavailable'); return { content, intents: content ? [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] : [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] }; },
+      intentsFromFlags: () => ({ content: false, intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] }),
+    },
     './giveaway': { Giveaways: class { async recover() { calls.push('recover'); } async create() { calls.push('giveaway'); } }, JOIN_PREFIX: 'join:' },
     './lifecycle': { installShutdown: () => ({ isStopping: () => false }) },
   };
@@ -30,7 +35,7 @@ async function fixture() {
 
 test('başlangıçta ve yeni sunucuda filtreler kurulur; çekiliş, duyuru ve destek çalışır', async () => {
   const f = await fixture();
-  assert.deepEqual(Array.from(f.options.intents), [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages]);
+  assert.deepEqual(Array.from(f.options.intents), [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent]);
   f.client.emit(Events.ClientReady, f.client);
   f.client.emit(Events.GuildCreate, { id: 'new' });
   f.client.emit(Events.GuildRoleUpdate, { guild: { id: 'updated' } });
@@ -38,6 +43,27 @@ test('başlangıçta ve yeni sunucuda filtreler kurulur; çekiliş, duyuru ve de
   for (const commandName of ['duyuru', 'destek-paneli', 'çekiliş']) f.client.emit(Events.InteractionCreate, { isChatInputCommand: () => true, commandName });
   await new Promise(resolve => setImmediate(resolve));
   for (const id of ['existing', 'new', 'updated']) assert.ok(f.calls.some(call => Array.isArray(call) && call[0] === 'moderation' && call[1] === id && call[2] === 'bot'));
-  for (const expected of ['recover', 'ticket-claim', 'duyuru', 'ticket', 'giveaway']) assert.ok(f.calls.includes(expected), expected);
+  for (const expected of ['recover', 'ticket-claim', 'meisfur', 'duyuru', 'ticket', 'giveaway']) assert.ok(f.calls.includes(expected), expected);
   assert.equal(f.client.handlers.has(Events.MessageDelete), false);
+});
+
+test('mesaj içeriği izni okunamazsa mevcut bot komutları temel izinlerle başlar', async () => {
+  const f = await fixture({ failDetection: true });
+  assert.deepEqual(Array.from(f.options.intents), [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages]);
+  assert.ok(f.calls.includes('login'));
+});
+
+test('aynı sunucudaki eşzamanlı rol değişiklikleri korumaları bir kez daha günceller', async () => {
+  let release; let calls = 0;
+  const f = await fixture({ ensureRules: async () => {
+    calls++;
+    if (calls === 1) await new Promise(resolve => { release = resolve; });
+  } });
+  const role = { guild: { id: 'guild' } };
+  f.client.emit(Events.GuildRoleUpdate, role);
+  for (let i = 0; i < 10; i++) f.client.emit(Events.GuildRoleCreate, role);
+  assert.equal(calls, 1);
+  release();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls, 2);
 });

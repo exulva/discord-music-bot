@@ -123,7 +123,21 @@ Duyurular hareketli megafon emojili başlık, ayraçlar, mesaj ve gönderen kiş
 
 <!-- /coderabbit-ai-generated:v1 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1c664194a05cacc018e465e521b4334479156fdee0428656f2c38734a4a92b1a -->
+
+## Meisfur sunucu kurulumu
+
+Yalnızca `1552310470071943290` kimlikli kullanıcı sunucuda `.meisfur` yazarak rolleri, kategorileri ve kanalları kurabilir. Botun **Yönetici (Administrator)** yetkisi olmalı ve bot rolü düzenlenecek rollerin üzerinde bulunmalıdır. [Discord Developer Portal](https://discord.com/developers/applications/1581668578329886834/bot) → **Bot** → **Message Content Intent** açık olmalıdır; ayarı değiştirdikten sonra botu yeniden başlatın.
+
+`♡ Dost` ve `♡ vip` sohbet kanallarında yavaş modu atlayabilir ve fotoğraf gönderebilir. Mevcut `♡ special` rolü varsa üyeleri korunarak `♡ Dost` olarak yeniden adlandırılır; ikisi de varsa işlem güvenlik için durur. Aynı adlı farklı kanal veya rol çakışmalarında işlem durur; mevcut kanal ve roller silinmez.
+
+OUR SPACE kanalları kategori izinlerine eşitlenir. STAFF kategorisi ve staff-chat yönetim ve moderatörlere açıktır; staff-log daha dar erişim için kategoriyle eşitlenmez. Discord'un Administrator yetkisi ve sunucu sahipliği tüm kanal kısıtlamalarını aşar. Tamamlanma kartı oluşturulanları, uygulanan izinleri ve hataları gösterir. Kısmi başarısızlıkta hata giderildikten sonra komut tekrar çalıştırılabilir.
+
 ## Discloud ile barındırma
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

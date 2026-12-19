@@ -1,8 +1,10 @@
 require('dotenv').config({ quiet: true });
-const { Client, Events, GatewayIntentBits, MessageFlags, Partials } = require('discord.js');
+const { Client, Events, MessageFlags, Partials } = require('discord.js');
 const duyuru = require('./duyuru');
 const ticket = require('./ticket');
 const moderation = require('./moderation');
+const meisfur = require('./meisfur');
+const messageContent = require('./message-content');
 const { Giveaways, JOIN_PREFIX } = require('./giveaway');
 const { installShutdown } = require('./lifecycle');
 
@@ -12,8 +14,16 @@ if (!process.env.DISCORD_TOKEN) {
 }
 
 async function start() {
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages], partials: [Partials.Message, Partials.Channel] });
+let capabilities;
+try { capabilities = await messageContent.detect(process.env.DISCORD_TOKEN); }
+catch (error) {
+  console.warn('Mesaj içeriği izni okunamadı:', error.code ?? error.message);
+  capabilities = messageContent.intentsFromFlags();
+}
+if (!capabilities.content) console.warn('.meisfur için Developer Portal üzerinde Message Content Intent açılmalı.');
+const client = new Client({ intents: capabilities.intents, partials: [Partials.Message, Partials.Channel] });
 const activeTasks = new Set();
+const moderationTasks = new Map();
 const giveaways = new Giveaways(client, { track });
 const lifecycle = installShutdown({ client, activeTasks });
 
@@ -29,7 +39,17 @@ client.once(Events.ClientReady, readyClient => {
 });
 
 function ensureModeration(guild) {
-  const work = moderation.ensureRules(guild, client.user.id).catch(error => console.error('Otomatik koruma kurulamadı:', guild.id, error.code ?? error.message));
+  const existing = moderationTasks.get(guild.id);
+  if (existing) { existing.dirty = true; return; }
+  const state = { dirty: false };
+  moderationTasks.set(guild.id, state);
+  const work = (async () => {
+    do {
+      state.dirty = false;
+      try { await moderation.ensureRules(guild, client.user.id); }
+      catch (error) { console.error('Otomatik koruma kurulamadı:', guild.id, error.code ?? error.message); }
+    } while (state.dirty && !lifecycle.isStopping());
+  })().finally(() => moderationTasks.delete(guild.id));
   track(work);
 }
 client.on(Events.GuildCreate, guild => { if (!lifecycle.isStopping()) ensureModeration(guild); });
@@ -40,7 +60,10 @@ for (const event of [Events.GuildRoleCreate, Events.GuildRoleUpdate, Events.Guil
 }
 
 client.on(Events.MessageCreate, message => {
-  if (!lifecycle.isStopping()) track(handleMessage(message));
+  if (!lifecycle.isStopping()) {
+    track(handleMessage(message));
+    track(meisfur.handle(message).catch(error => console.error('Meisfur komutu işlenemedi:', error.code ?? error.message)));
+  }
 });
 
 async function handleMessage(message) {
