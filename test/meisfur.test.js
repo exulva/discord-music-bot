@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ChannelType, Collection, PermissionFlagsBits: P, PermissionsBitField } = require('discord.js');
+const { ChannelType, Collection, PermissionFlagsBits: P, PermissionsBitField, Role } = require('discord.js');
 const { setup, handle, COMMAND_USER, roleSpecs } = require('../src/meisfur');
 
 function fixture() {
@@ -12,7 +12,7 @@ function fixture() {
   const guild = { id: 'guild', members: { fetchMe: async () => ({ permissions: new PermissionsBitField(P.Administrator), roles: { highest: botRole } }) },
     roles: {
       fetch: async () => roles,
-      create: async data => { changes.push(['createRole', data]); const role = makeRole(data.name); roles.set(role.id, role); return role; },
+      create: async data => { changes.push(['createRole', data]); const role = makeRole(data.name, roles.size + 1); roles.set(role.id, role); return role; },
       edit: async (id, data) => { changes.push(['editRole', id, data]); Object.assign(roles.get(id), data); return roles.get(id); },
       setPositions: async entries => { changes.push(['positions', entries]); for (const entry of entries) roles.get(entry.role).position = entry.position; },
     },
@@ -73,6 +73,60 @@ test('belirtilen roller ve kanallar kurulup güvenli izinler uygulanır; tekrar�
   assert.deepEqual(again.channels, []);
   assert.equal(f.changes.filter(change => change[0] === 'lock').length, 6);
   assert.equal(f.roles.size, roleSpecs.length);
+});
+
+test('roller zaten doğru sıralanmışsa Discord rol sıralamasına dokunmadan kanalları kurar', async () => {
+  const f = fixture();
+  const create = f.guild.roles.create;
+  f.guild.roles.create = async data => {
+    const role = await create(data);
+    role.position = 100 - f.roles.size;
+    return role;
+  };
+  f.guild.roles.setPositions = async () => { throw Object.assign(new Error('Missing Permissions'), { code: 50013, status: 403 }); };
+  const result = await setup(f.guild, 'bot');
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.categories.length, 5);
+  assert.equal(result.channels.length, 18);
+  assert.equal(result.permissions.length, 28);
+});
+
+test('discord.js eşit ham konumlu rollerin kimliğe göre doğru sırasını korur', async () => {
+  const f = fixture();
+  f.guild.roles.cache = f.roles;
+  f.guild.roles.comparePositions = (first, second) => first.position - second.position;
+  const createReal = (id, name) => new Role({}, { id: String(id), name, position: 1, permissions: '0', managed: false }, f.guild);
+  const botRole = createReal(100000000000000000n, 'bot');
+  f.roles.set(botRole.id, botRole);
+  for (const [index, spec] of roleSpecs.entries()) {
+    const role = createReal(100000000000000100n + BigInt(index), spec.name);
+    f.roles.set(role.id, role);
+  }
+  f.guild.members.fetchMe = async () => ({ permissions: new PermissionsBitField(P.Administrator), roles: { highest: botRole } });
+  f.guild.roles.setPositions = async () => { throw Object.assign(new Error('Missing Permissions'), { code: 50013 }); };
+  const result = await setup(f.guild, 'bot');
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.roles.length, 0);
+  assert.equal(result.categories.length, 5);
+  assert.equal(result.channels.length, 18);
+});
+
+test('sıralama reddedilirse kanallar açılmaz ve bot rolünün taşınması açıklanır', async () => {
+  const f = fixture();
+  f.guild.roles.setPositions = async () => { throw Object.assign(new Error('Missing Permissions'), { code: 50013, status: 403 }); };
+  const result = await setup(f.guild, 'bot');
+  assert.equal(result.roles.length, 10);
+  assert.deepEqual(result.categories, []);
+  assert.match(result.errors[0], /botun rolünü bu rollerin üzerine taşıyıp tekrar deneyin/);
+});
+
+test('yeniden sıralama mevcut rol konumlarıyla sınırlı kalır', async () => {
+  const f = fixture();
+  roleSpecs.forEach((spec, index) => { const role = f.makeRole(spec.name, 20 + index * 2); f.roles.set(role.id, role); });
+  const result = await setup(f.guild, 'bot');
+  assert.deepEqual(result.errors, []);
+  const positions = f.changes.find(change => change[0] === 'positions')[1].map(entry => entry.position);
+  assert.deepEqual(positions, [38, 36, 34, 32, 30, 28, 26, 24, 22, 20]);
 });
 
 test('tekrarlanan veya yanlış yerdeki kanallar hiçbir değişiklik yapılmadan bildirilir', async () => {

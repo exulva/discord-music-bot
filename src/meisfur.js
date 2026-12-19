@@ -108,13 +108,21 @@ async function setup(guild, botId) {
     const currentBot = await guild.members.fetchMe();
     for (const spec of roleSpecs) roleMap[spec.key] = refreshed.get(roleMap[spec.key].id);
     if (roleSpecs.some(spec => !roleMap[spec.key] || currentBot.roles.highest.comparePositionTo(roleMap[spec.key]) <= 0)) throw new Error('Botun rolü oluşturulan rollerin üstünde değil.');
-    await guild.roles.setPositions(roleSpecs.map((spec, index) => ({ role: roleMap[spec.key].id, position: roleSpecs.length - index })));
-    const positioned = await guild.roles.fetch();
-    const positionedBot = await guild.members.fetchMe();
-    for (const spec of roleSpecs) roleMap[spec.key] = positioned.get(roleMap[spec.key].id);
-    if (roleSpecs.some(spec => !roleMap[spec.key] || positionedBot.roles.highest.comparePositionTo(roleMap[spec.key]) <= 0)) throw new Error('Rol sırası botun yönetim sınırını aşıyor.');
-    for (let index = 0; index < roleSpecs.length - 1; index++) {
-      if (roleMap[roleSpecs[index].key].comparePositionTo(roleMap[roleSpecs[index + 1].key]) <= 0) throw new Error('Rol sırası Discord tarafından uygulanamadı.');
+    const ordered = () => roleSpecs.slice(0, -1).every((spec, index) => roleMap[spec.key].comparePositionTo(roleMap[roleSpecs[index + 1].key]) > 0);
+    if (!ordered()) {
+      // Reuse only positions already occupied by these roles beneath the bot.
+      const positions = roleSpecs.map(spec => roleMap[spec.key].position).sort((a, b) => b - a);
+      try {
+        await guild.roles.setPositions(roleSpecs.map((spec, index) => ({ role: roleMap[spec.key].id, position: positions[index] })));
+      } catch (error) {
+        if (error.code === 50013 || error.status === 403) throw new Error('Discord rol sırasını reddetti. Sunucu Ayarları → Roller bölümünde botun rolünü bu rollerin üzerine taşıyıp tekrar deneyin.');
+        throw error;
+      }
+      const positioned = await guild.roles.fetch();
+      const positionedBot = await guild.members.fetchMe();
+      for (const spec of roleSpecs) roleMap[spec.key] = positioned.get(roleMap[spec.key].id);
+      if (roleSpecs.some(spec => !roleMap[spec.key] || positionedBot.roles.highest.comparePositionTo(roleMap[spec.key]) <= 0)) throw new Error('Rol sırası botun yönetim sınırını aşıyor.');
+      if (!ordered()) throw new Error('Rol sırası Discord tarafından uygulanamadı.');
     }
     for (const spec of roleSpecs) {
       step = `${spec.name} rolünün izinleri`;
