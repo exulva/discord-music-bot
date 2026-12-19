@@ -3,13 +3,12 @@ const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 
-test('SIGTERM bekleyen işlemleri bitirip kapanış durumunu gönderdikten sonra çıkar', async () => {
+test('SIGTERM bekleyen işlemleri bitirdikten sonra çıkar', async () => {
   const source = `
     const { installShutdown } = require('./src/lifecycle');
     const task = new Promise(resolve => setTimeout(() => { console.log('TASK_DONE'); resolve(); }, 200));
     const client = { isReady: () => true, destroy: () => console.log('DESTROY') };
-    const status = { stop: async () => console.log('CLOSING_SENT') };
-    installShutdown({ client, status, activeTasks: new Set([task]) });
+    installShutdown({ client, activeTasks: new Set([task]) });
     console.log('READY');
     setInterval(() => {}, 1000);
   `;
@@ -30,15 +29,14 @@ test('SIGTERM bekleyen işlemleri bitirip kapanış durumunu gönderdikten sonra
   clearTimeout(timeout);
   assert.equal(result.code, 0, errorOutput);
   assert.equal(result.signal, null);
-  assert.match(output, /READY[\s\S]*TASK_DONE[\s\S]*CLOSING_SENT[\s\S]*DESTROY/);
+  assert.match(output, /READY[\s\S]*TASK_DONE[\s\S]*DESTROY/);
 });
 
 test('workflow timeout Node sürecine kapanış sinyalini iletir', async () => {
   const source = `
     const { installShutdown } = require('./src/lifecycle');
     const client = { isReady: () => true, destroy: () => console.log('DESTROY') };
-    const status = { stop: async () => console.log('CLOSING_SENT') };
-    installShutdown({ client, status, activeTasks: new Set() });
+    installShutdown({ client, activeTasks: new Set() });
     console.log('READY');
     setInterval(() => {}, 1000);
   `;
@@ -55,5 +53,5 @@ test('workflow timeout Node sürecine kapanış sinyalini iletir', async () => {
   clearTimeout(watchdog);
   assert.equal(result.code, 124, errorOutput);
   assert.equal(result.signal, null);
-  assert.match(output, /READY[\s\S]*CLOSING_SENT[\s\S]*DESTROY/);
+  assert.match(output, /READY[\s\S]*DESTROY/);
 });

@@ -2,9 +2,7 @@ const {
   AutoModerationActionType,
   AutoModerationRuleEventType,
   AutoModerationRuleTriggerType,
-  MessageFlags,
   PermissionFlagsBits,
-  SlashCommandBuilder,
 } = require('discord.js');
 
 const LINK_RULE = 'Lux Technologies • Link Engel';
@@ -37,14 +35,6 @@ const definitions = {
   'küfür-engel': { ruleName: PROFANITY_RULE, label: 'Küfür engel', triggerMetadata: { keywordFilter: PROFANITY_WORDS, regexPatterns: PROFANITY_PATTERNS } },
 };
 
-const commands = Object.entries(definitions).map(([name, def]) => new SlashCommandBuilder()
-  .setName(name)
-  .setDescription(`${def.label} özelliğini aç veya kapat`)
-  .setDMPermission(false)
-  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-  .addStringOption(option => option.setName('durum').setDescription('Korumayı aç veya kapat')
-    .setRequired(true).addChoices({ name: 'Aç', value: 'ac' }, { name: 'Kapat', value: 'kapat' })));
-
 // Serialize operations so simultaneous commands or role updates cannot create duplicate rules.
 const guildQueues = new Map();
 function withGuildLock(guildId, task) {
@@ -76,59 +66,40 @@ function ruleOptions(definition, roles) {
   };
 }
 
-async function setRule(guild, botId, definition, enabled) {
+function sameItems(first = [], second = []) {
+  return first.length === second.length && first.every((item, index) => item === second[index]);
+}
+function ruleMatches(rule, options) {
+  const metadata = rule.triggerMetadata ?? {};
+  return rule.enabled && rule.eventType === options.eventType &&
+    sameItems(metadata.regexPatterns, options.triggerMetadata.regexPatterns) &&
+    sameItems(metadata.keywordFilter, options.triggerMetadata.keywordFilter) &&
+    sameItems(metadata.allowList, []) &&
+    rule.actions?.length === 1 && rule.actions[0].type === AutoModerationActionType.BlockMessage &&
+    rule.actions[0].metadata?.customMessage === options.actions[0].metadata.customMessage &&
+    sameItems([...rule.exemptRoles.keys()].sort(), [...options.exemptRoles].sort());
+}
+
+async function setRule(guild, botId, definition) {
   return withGuildLock(guild.id, async () => {
     const rules = await guild.autoModerationRules.fetch();
     const existing = ownRule(rules, definition, botId);
-    if (!enabled) {
-      if (existing) await guild.autoModerationRules.edit(existing.id, { enabled: false, reason: 'Lux Technologies moderasyon kapatıldı' });
-      return;
-    }
     const roles = await exemptRoles(guild);
     const options = ruleOptions(definition, roles);
-    if (existing) await guild.autoModerationRules.edit(existing.id, options);
+    if (existing && !ruleMatches(existing, options)) await guild.autoModerationRules.edit(existing.id, options);
+    else if (existing) return;
     else await guild.autoModerationRules.create(options);
   });
 }
 
-async function execute(interaction) {
-  const definition = definitions[interaction.commandName];
-  if (!definition || !interaction.inGuild() || !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
-    return interaction.reply({ content: 'Bu komut için Sunucuyu Yönet yetkisi gerekir.', flags: MessageFlags.Ephemeral });
-  }
-  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-  try {
-    const bot = await interaction.guild.members.fetchMe();
-    if (!bot.permissions.has(PermissionFlagsBits.ManageGuild)) {
-      return interaction.editReply('Bana Sunucuyu Yönet yetkisi verildikten sonra tekrar deneyin.');
-    }
-    const enabled = interaction.options.getString('durum', true) === 'ac';
-    await setRule(interaction.guild, interaction.client.user.id, definition, enabled);
-    return interaction.editReply(`${definition.label} ${enabled ? 'açıldı' : 'kapatıldı'}.${enabled ? ' Mesajları Yönet yetkili roller muaftır.' : ''}`);
-  } catch (error) {
-    console.error('Moderasyon ayarı güncellenemedi:', error);
-    if (error.message?.startsWith('Discord en fazla 20')) return interaction.editReply(error.message);
-    if (error.code === 50035) return interaction.editReply('Discord filtre ayarlarını kabul etmedi (hata 50035).');
-    if (error.code === 50013) return interaction.editReply('Botun Sunucuyu Yönet yetkisini kontrol edin (hata 50013).');
-    return interaction.editReply('Ayar güncellenemedi. Sunucunun AutoMod kural sınırını ve bot yetkilerini kontrol edin.');
-  }
-}
-
-async function syncRoles(guild, botId) {
-  return withGuildLock(guild.id, async () => {
-    const bot = await guild.members.fetchMe();
-    if (!bot.permissions.has(PermissionFlagsBits.ManageGuild)) return;
-    const rules = await guild.autoModerationRules.fetch();
-    const managed = Object.values(definitions).map(def => ownRule(rules, def, botId)).filter(Boolean);
-    if (!managed.length) return;
-    const roles = await exemptRoles(guild);
-    for (const rule of managed) {
-      const old = [...rule.exemptRoles.keys()].sort();
-      if (old.length !== roles.length || old.some((id, i) => id !== [...roles].sort()[i])) {
-        await guild.autoModerationRules.edit(rule.id, { exemptRoles: roles, reason: 'Yetkili rol muafiyetlerini güncelle' });
-      }
-    }
+async function ensureRules(guild, botId) {
+  const bot = await guild.members.fetchMe();
+  if (!bot.permissions.has(PermissionFlagsBits.ManageGuild)) throw new Error('Sunucuyu Yönet yetkisi eksik');
+  const results = await Promise.allSettled(Object.values(definitions).map(definition => setRule(guild, botId, definition)));
+  results.forEach((result, index) => {
+    if (result.status === 'rejected') console.error('Otomatik koruma kurulamadı:', guild.id, Object.values(definitions)[index].label, result.reason.code ?? result.reason.message);
   });
+  return results;
 }
 
-module.exports = { commands, definitions, execute, setRule, syncRoles, LINK_PATTERNS, PROFANITY_PATTERNS, PROFANITY_WORDS };
+module.exports = { definitions, ensureRules, setRule, LINK_PATTERNS, PROFANITY_PATTERNS, PROFANITY_WORDS };

@@ -86,17 +86,26 @@ Duyurular hareketli megafon emojili başlık, ayraçlar, mesaj ve gönderen kiş
 
 <!-- coderabbit-ai-generated-section:v1:d25b64be58bfd839ae5d7e9982e7c087d36f56f28d912215f5b634878fb91bfc -->
 
-## Yönetim komutları
+<!-- coderabbit-ai-generated:v1 -->
 
-- `/sustur`: Üyeyi 1–40320 dakika susturur; neden isteğe bağlıdır. Hem yetkili hem bot **Üyeleri Zaman Aşımına Uğrat** yetkisine sahip olmalı.
-- `/sil`: Kanaldaki son 1–100 mesajı siler; 14 günden eski mesajlar toplu silinmez. **Mesajları Yönet** ve bot için **Mesaj Geçmişini Oku** gerekir.
-- `/yavaş-mod`: Kanalın mesaj aralığını saniye cinsinden ayarlar (0 kapatır, en fazla 21600). **Kanalları Yönet** gerekir.
-- `/rol-ver` ve `/rol-al`: Üyeye rol verir veya alır. **Rolleri Yönet** gerekir; rol hem yetkilinin hem botun en yüksek rolünden aşağıda olmalı.
+<!-- coderabbit-ai-generated-section:v1:c16b6f2c1983289d54ac13954f0a0d228643c2cae0cdc9a0c2b55d2685799758 -->
+
+## Aktif komutlar
+
+`/duyuru`, `/destek-paneli` ve `/çekiliş` kullanılabilir.
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:97cf4c1009914c97ca0d482a1c41ad17d32504dd08ca1045ad31559b637c27a4 -->
 
-- `/kullanıcı-bilgi`: Her üye kullanabilir; sonuç kanalda herkese görünür. Üyenin hesap ve sunucuya katılma tarihini gösterir; üye seçilmezse komutu kullanan kişiyi gösterir.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:6f99d5c586cdd240d915b46fa2f091fc58b7975342235d9f3498b1516cba1280 -->
+
+<!-- Kaldırılan özellik. -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -104,7 +113,13 @@ Duyurular hareketli megafon emojili başlık, ayraçlar, mesaj ve gönderen kiş
 
 <!-- coderabbit-ai-generated-section:v1:c1a3de512ad9095559675bd7759131a3ce5e2483a09fdadfe653a1cc7dcd067d -->
 
-Yönetim işlemleri için hedef üye, yetkili ve botun rol sıralamasına uygun olmalı. Yönetim işlemlerinin sonuçları komutu kullanan kişiye özel embed olarak gösterilir.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ee829762544d83117371795c25da73f4f72537d7072b241458cb09a4b75427e5 -->
+
+<!-- Kaldırılan özellik. -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -181,7 +196,13 @@ Talep sahibi veya yetkili Bileti Kapat düğmesine basınca kanala silme onayı 
 
 <!-- coderabbit-ai-generated-section:v1:3c3996768c8f495f71ca970a3aa4ea8841a96c4bd738b0a49de085284c26b39b -->
 
-## Sistem durumu
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8915ee1a5400b0adcaeb0a1bf3805778a6a79d98b7ee88eccf3f2ab8a3e09df0 -->
+
+<!-- Kaldırılan özellik. -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 
@@ -191,13 +212,23 @@ Talep sahibi veya yetkili Bileti Kapat düğmesine basınca kanala silme onayı 
 
 <!-- coderabbit-ai-generated-section:v1:d36c27cca731a22fedac2cf8f3ad86e63e8b66c2a877d66825a605fd9cb1c1b6 -->
 
-Bot açılışta ve çalışırken her 15 dakikada bir, varsayılan 1580929484134289479 kanalına durum kartı gönderir. Kartın başlığında belirtilen loogo emojisi, aktif durumunda belirtilen hareketli active_lux emojisi kullanılır. Önce yalnızca bu botun önceki sistem durumu kartları silinir.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c8a746c3a2fbedad6944f1d35bee2907fc264d61425ad3b69781645a20ed753b -->
+
+<!-- Kaldırılan özellik. -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-<!-- /coderabbit-ai-generated:v1 --> Botun bu kanalı görüntüleme, mesaj gönderme, mesaj geçmişini okuma ve bağlantı yerleştirme yetkilerine ihtiyacı vardır. SYSTEM_STATUS_CHANNEL_ID ortam değişkeniyle kanal değiştirilebilir.
+<!-- /coderabbit-ai-generated:v1 -->
 
-Normal SIGTERM veya SIGINT kapanışlarında son kart kapanış durumuna çevrilir. Zorla sonlandırma, beklenmedik çökme veya ağ erişimi kaybında kapanış bildirimi gönderilemeyebilir. GitHub Actions çalışması yaklaşık 5 saat 50 dakika sonra biter.
+<!-- /coderabbit-ai-generated:v1 --> <!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9b0c4bdc5738a5b5292677c15f7add50b05c7e5f9fdbc2a9488ee284dd9c4b86 -->
+
+<!-- Kaldırılan özellik. -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 
@@ -205,7 +236,13 @@ Normal SIGTERM veya SIGINT kapanışlarında son kart kapanış durumuna çevril
 
 ## Link ve küfür engeli
 
-Sunucuyu Yönet yetkisine sahip bir yönetici `/link-engel durum:Aç` veya `/küfür-engel durum:Aç` komutuyla korumayı etkinleştirir. `durum:Kapat` korumayı devre dışı bırakır. Botun da sunucuda Sunucuyu Yönet yetkisi olmalıdır.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:6e7eaec359164a863ac89925d10b46d256caec6d528e6a9d50113fc0a8a36369 -->
+
+Bot sunucuya katılınca ve bot açıldığında link ve küfür engellerini otomatik kurar ve etkinleştirir. Botun sunucuda Sunucuyu Yönet yetkisi olmalı; Discord AutoMod kural sınırında yer bulunmalıdır.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Kurallar Discord AutoMod üzerinde tutulur ve bot kapalıyken de çalışır. Sunucu düzeyinde Mesajları Yönet yetkisi bulunan roller muaftır; muafiyetler rol değişikliklerinde ve bot açıldığında yenilenir. Discord kural başına en fazla 20 muaf role izin verir. Bot kapalıyken yapılan rol değişiklikleri bot açılınca uygulanır.
 
@@ -215,11 +252,13 @@ Link filtresi yaygın URL, alan adı ve IP biçimlerini; küfür filtresi yaygı
 
 <!-- coderabbit-ai-generated-section:v1:c0b90075b9b5d5ba40ee7c69babde2da614ef8178d06f39f9867eb689175612f -->
 
-## Blacklist ve kanal kilidi
+<!-- coderabbit-ai-generated:v1 -->
 
-- `/blacklist kullanıcı:… neden:…` botun işlem anında bulunduğu sunucularda kullanıcıyı yasaklar. Komutu yalnızca 1482698408723611690 ve 1552310470071943290 kimlikli hesaplar, Üyeleri Yasakla yetkileri varsa kullanabilir. Botun da işlem yapacağı sunucuda Üyeleri Yasakla yetkisi ve uygun rol sırası olmalı.
-- Kullanıcıya nedenini içeren bir DM, iki yetkiliye de Af Yap düğmeli bir DM gönderilir. Kullanıcı DM kabul etmiyorsa sonuç kartında belirtilir. Af düğmesi yalnızca aynı kayıtla verilmiş yasakları kaldırır. Önceden var olan sunucu yasakları korunur.
-- `/lock` mevcut metin kanalında Herkes rolünün mesaj ve konu açma izinlerini kapatır. `/unlock` bu izinler için Herkes rolündeki kanal reddini kaldırır. Yöneticiler ve kanalda açıkça yazma izni verilen roller veya üyeler muaf olabilir. Kullanıcı için Kanalları Yönet, bot için Rolleri Yönet yetkisi gerekir.
+<!-- coderabbit-ai-generated-section:v1:6b8756cbf9fb702ade28628fe7ba574b13b354a6cdaaecc119f2620439e95d06 -->
+
+<!-- Kaldırılan özellik. -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 
@@ -241,25 +280,33 @@ Bot, çekiliş ve katılım kayıtlarını özel `lux-cekilis-kayit` kanalına e
 
 <!-- coderabbit-ai-generated-section:v1:272eebf9851ddfcb51d17adbcba862ac5ff51772cbe218e5b785041b567b9dd0 -->
 
-## Sunucu otomasyonları
+<!-- coderabbit-ai-generated:v1 -->
 
-Sunucuyu Yönet yetkisi olanlar aşağıdaki komutları kullanabilir:
+<!-- coderabbit-ai-generated-section:v1:806671976c23c62f027754bf105738ccf48eb9ba708089c5f2d519a32f48e60a -->
 
-- `/otorol` ile yeni insan üyelere verilecek rolü seç; rol için ayrıca Rolleri Yönet yetkin olmalı. Güvenlik için yönetim yetkili roller, yönetilen roller ve senin veya botun rolünden yukarıdaki roller seçilemez.
-- `/hoşgeldin` ile karşılama kanalını seç.
+<!-- Kaldırılan özellik. -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:c21db6b34b8b9ddd8bcd0279f3e6c417e36d809523f11d8064e1f230cf5e6a49 -->
 
-- `/otomatik-cevap ekle`, `sil` ve `liste` ile mesajda geçen ifadelere verilecek cevapları yönet. Bot cevabı düz metin olarak gönderir. En fazla 20 cevap eklenebilir; bot mesajları ve log kanalı yanıtlardan muaf tutulur.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:77738505dc70cc2ee99fd5119a9814105dfd00a97c3c5f749a38ae429950ed89 -->
+
+<!-- Kaldırılan özellik. -->
 
 <!-- /coderabbit-ai-generated:v1 -->
-- `/sayaç` ile üye sayısı gösterilecek bir ses kanalı seç; kanalın adı değiştirilir ve Discord sınırları nedeniyle en fazla 10 dakikada bir güncellenir. Kapatmak kanal adını geri değiştirmez.
-- `/log-kanalı` ile üye giriş ve çıkışları, mesaj silme ve düzenleme, rol verme ve alma, rol ve kanal oluşturma ve silme, takma ad değişikliği ile ban ve ban kaldırma olaylarını gönderilecek kanalı seç. Bot açık değilken olaylar kaydedilmez; eski mesajların içerikleri önbellekte bulunmayabilir.
 
-Botun Sunucuyu Yönet ayarlarını kullanabilmesi için Kanalları Yönet, mesaj ve embed yetkileri; otorol için Rolleri Yönet ve seçilen rolden yukarıda bir rolü olmalı. Ayarlar özel `lux-otomasyon-kayit` kanalında embed olarak tutulur; kanalı veya kayıtlarını silmeyin. Kullanılacak mesaj ve log kanallarında botun ilgili kanalı görüntüleme, mesaj gönderme ve embed yetkileri gerekir.
+<!-- /coderabbit-ai-generated:v1 -->
+<!-- coderabbit-ai-generated:v1 -->
 
-[Discord Developer Portal](https://discord.com/developers/applications/1581668578329886834/bot) → **Bot** → **Privileged Gateway Intents** bölümünde **Server Members Intent** ve **Message Content Intent** açık olmalı. Ayarları kaydedip botu yeniden başlatın. Bu izinler açılmamışsa mevcut bot komutları temel izinlerle çalışır, ancak ilgili otomasyonlar olayları alamaz. Discord uygulama bayrakları açılmış intentleri başlangıçta belirler.
+<!-- coderabbit-ai-generated-section:v1:5298b8f2048c1164813da677a603ab3351d1ad7e90b268cf015f213c64a96c3d -->
+
+<!-- Kaldırılan özellik. -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Test
 

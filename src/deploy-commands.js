@@ -2,11 +2,7 @@ require('dotenv').config({ quiet: true });
 const { REST, Routes } = require('discord.js');
 const duyuru = require('./duyuru');
 const ticket = require('./ticket');
-const moderation = require('./moderation');
-const enforcement = require('./enforcement');
 const giveaway = require('./giveaway');
-const automations = require('./automations');
-const management = require('./management');
 
 async function deployCommands({ token, clientId, guildId }, rest) {
   if (!token) throw new Error('DISCORD_TOKEN ortam değişkeninde veya .env dosyasında belirtilmelidir.');
@@ -17,7 +13,7 @@ async function deployCommands({ token, clientId, guildId }, rest) {
   const route = guildId
     ? Routes.applicationGuildCommands(applicationId, guildId)
     : Routes.applicationCommands(applicationId);
-  const body = [duyuru.data, ticket.data, giveaway.data, ...moderation.commands, ...automations.commands, ...enforcement.commands, ...management.commands].map(command => {
+  const body = [duyuru.data, ticket.data, giveaway.data].map(command => {
     const data = command.toJSON();
     if (guildId) delete data.contexts;
     return data;

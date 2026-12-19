@@ -51,28 +51,19 @@ test('küfür listesi ve ayrılmış kısaltmalar filtrelenir', () => {
   for (const text of ['tamam', 'sokak', 'selamlar', 'koç', 'büyük']) assert.equal(matches(mod.PROFANITY_PATTERNS, text), false, text);
 });
 
-test('komutlar sunucuda sunucuyu yönet yetkisi ve aç/kapat seçimi ister', () => {
-  for (const command of mod.commands) {
-    const data = command.toJSON();
-    assert.equal(data.default_member_permissions, String(PermissionFlagsBits.ManageGuild));
-    assert.equal(data.dm_permission, false);
-    assert.deepEqual(data.options[0].choices.map(choice => choice.value), ['ac', 'kapat']);
-  }
-});
-
-test('filtre açma, kapatma ve tekrar açma tek kuralı günceller', async () => {
+test('mevcut devre dışı kural otomatik etkinleştirilir ve çoğaltılmaz', async () => {
   const { guild, rules } = fixture();
   const definition = mod.definitions['link-engel'];
-  await mod.setRule(guild, 'bot', definition, true);
+  await mod.setRule(guild, 'bot', definition);
   const rule = rules.first();
   assert.equal(rules.size, 1);
   assert.equal(rule.enabled, true);
   assert.equal(rule.triggerType, AutoModerationRuleTriggerType.Keyword);
   assert.equal(rule.actions[0].type, AutoModerationActionType.BlockMessage);
   assert.deepEqual([...rule.exemptRoles.keys()], ['staff']);
-  await mod.setRule(guild, 'bot', definition, false);
+  rule.enabled = false;
   assert.equal(rule.enabled, false);
-  await mod.setRule(guild, 'bot', definition, true);
+  await mod.setRule(guild, 'bot', definition);
   assert.equal(rule.enabled, true);
   assert.equal(rules.size, 1);
 });
@@ -80,57 +71,62 @@ test('filtre açma, kapatma ve tekrar açma tek kuralı günceller', async () =>
 test('eşzamanlı açma istekleri aynı kuralı oluşturur', async () => {
   const { guild, rules } = fixture();
   const definition = mod.definitions['küfür-engel'];
-  await Promise.all([mod.setRule(guild, 'bot', definition, true), mod.setRule(guild, 'bot', definition, true)]);
+  await Promise.all([mod.setRule(guild, 'bot', definition), mod.setRule(guild, 'bot', definition)]);
   assert.equal(rules.size, 1);
+});
+
+test('kurallar hazırsa tekrar kurulum değişiklik yapmaz', async () => {
+  const { guild, rules } = fixture();
+  await mod.ensureRules(guild, 'bot');
+  let edits = 0;
+  const edit = guild.autoModerationRules.edit;
+  guild.autoModerationRules.edit = async (...args) => { edits++; return edit(...args); };
+  await mod.ensureRules(guild, 'bot');
+  assert.equal(rules.size, 2);
+  assert.equal(edits, 0);
 });
 
 test('başka bir botun kuralına dokunulmaz', async () => {
   const { guild, rules } = fixture();
   rules.set('foreign', { id: 'foreign', creatorId: 'other', name: mod.definitions['link-engel'].ruleName, triggerType: AutoModerationRuleTriggerType.Keyword, enabled: true });
-  await mod.setRule(guild, 'bot', mod.definitions['link-engel'], false);
+  await mod.setRule(guild, 'bot', mod.definitions['link-engel']);
   assert.equal(rules.get('foreign').enabled, true);
-  await mod.setRule(guild, 'bot', mod.definitions['link-engel'], true);
   assert.equal(rules.size, 2);
 });
 
 test('rol yetkileri değişince her iki kuralın muafiyetleri güncellenir', async () => {
   const { guild, rules, roles } = fixture();
-  for (const definition of Object.values(mod.definitions)) await mod.setRule(guild, 'bot', definition, true);
+  await mod.ensureRules(guild, 'bot');
   roles.get('user').permissions.add(PermissionFlagsBits.ManageMessages);
   roles.get('staff').permissions.remove(PermissionFlagsBits.ManageMessages);
-  await mod.syncRoles(guild, 'bot');
+  await mod.ensureRules(guild, 'bot');
   for (const rule of rules.values()) assert.deepEqual([...rule.exemptRoles.keys()], ['user']);
 });
 
 test('20 muaf rol sınırı aşılırsa koruma eksik muafiyetle açılmaz', async () => {
   const { guild, rules, roles } = fixture();
   for (let i = 0; i < 20; i++) roles.set(String(i), { id: String(i), permissions: new PermissionsBitField(PermissionFlagsBits.ManageMessages) });
-  await assert.rejects(mod.setRule(guild, 'bot', mod.definitions['link-engel'], true), /20 muaf role/);
+  await assert.rejects(mod.setRule(guild, 'bot', mod.definitions['link-engel']), /20 muaf role/);
   assert.equal(rules.size, 0);
 });
 
-test('yetkisiz kullanıcıya veya yetkisiz bota işlem izni verilmez', async () => {
+test('botun yetkisi yoksa otomatik kural kurulmaz', async () => {
   const { guild, rules } = fixture();
-  let reply = '';
-  const interaction = { guild, commandName: 'link-engel', inGuild: () => true, memberPermissions: new PermissionsBitField(), client: { user: { id: 'bot' } },
-    reply: async value => { reply = value.content; }, deferReply: async () => {}, editReply: async value => { reply = value; }, options: { getString: () => 'ac' } };
-  await mod.execute(interaction);
-  assert.match(reply, /Sunucuyu Yönet/);
-  interaction.memberPermissions.add(PermissionFlagsBits.ManageGuild);
   guild.members.fetchMe = async () => ({ permissions: new PermissionsBitField() });
-  await mod.execute(interaction);
-  assert.match(reply, /Bana Sunucuyu Yönet/);
+  await assert.rejects(mod.ensureRules(guild, 'bot'), /Sunucuyu Yönet/);
   assert.equal(rules.size, 0);
 });
 
-
-test('Discord geçersiz filtreyi reddederse yanıtta doğru hata belirtilir', async t => {
-  const { guild } = fixture();
-  guild.autoModerationRules.create = async () => { throw Object.assign(new Error('Invalid Form Body'), { code: 50035 }); };
-  let reply;
-  const interaction = { guild, commandName: 'küfür-engel', inGuild: () => true, memberPermissions: new PermissionsBitField(PermissionFlagsBits.ManageGuild), client: { user: { id: 'bot' } },
-    deferReply: async () => {}, editReply: async value => { reply = value; }, options: { getString: () => 'ac' } };
+test('bir kural hata verse bile diğer kural oluşturulur', async t => {
+  const { guild, rules } = fixture();
+  const create = guild.autoModerationRules.create;
+  guild.autoModerationRules.create = async options => {
+    if (options.name === mod.definitions['link-engel'].ruleName) throw Object.assign(new Error('Invalid Form Body'), { code: 50035 });
+    return create(options);
+  };
   t.mock.method(console, 'error', () => {});
-  await mod.execute(interaction);
-  assert.match(reply, /filtre ayarlarını kabul etmedi \(hata 50035\)/);
+  const results = await mod.ensureRules(guild, 'bot');
+  assert.deepEqual(results.map(result => result.status), ['rejected', 'fulfilled']);
+  assert.equal(rules.size, 1);
+  assert.equal(rules.first().name, mod.definitions['küfür-engel'].ruleName);
 });
