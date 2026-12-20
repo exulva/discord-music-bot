@@ -38,14 +38,14 @@ test('yetkili kanal seçer, kayıt yeniden başlatmadan sonra okunur ve yeni üy
   const setting = f.channels.get('444444444444444444');
   assert.equal(setting.permissionOverwrites[0].deny[0], P.ViewChannel);
   f.guild.emojis.fetch = async () => new Collection([
-    ['1', { id: '123456789012345678', name: 'ayıck', animated: false, available: true }],
+    ['1', { id: '123456789012345678', name: 'ayick', animated: false, available: true }],
     ['2', { id: '123456789012345679', name: 'mutlu_meis', animated: true, available: true }],
     ['3', { id: '123456789012345680', name: 'ayıcık', animated: false, available: true }],
   ]);
   await welcome.send({ guild: f.guild, id: '555555555555555555' });
-  assert.equal(f.sent[0].content, '<@555555555555555555>');
-  assert.equal(f.sent[0].embeds[0].toJSON().description, '# Hoş Geldin, <@555555555555555555>!\n\n<:ayıck:123456789012345678> Meisfur sunucusuna hoş geldin!\n\n<a:mutlu_meis:123456789012345679> Aramıza katıldığın için mutluyuz. Kurallara göz atmayı ve kendini tanıtmayı unutma.\n\n**Seninle burada güzel anılar biriktirmek dileğiyle.**\n\nÜye sayımız: 42');
-  assert.deepEqual(f.sent[0].allowedMentions, { parse: [], users: ['555555555555555555'] });
+  assert.equal(f.sent[0].content, undefined);
+  assert.equal(f.sent[0].embeds[0].toJSON().description, '# Hoş Geldin, <@555555555555555555>!\n\n<:ayick:123456789012345678> Meisfur sunucusuna hoş geldin!\n\n<a:mutlu_meis:123456789012345679> Aramıza katıldığın için mutluyuz. Kurallara göz atmayı ve kendini tanıtmayı unutma.\n\n**Seninle burada güzel anılar biriktirmek dileğiyle.**\n\nÜye sayımız: 42');
+  assert.deepEqual(f.sent[0].allowedMentions, { parse: [] });
 });
 
 test('kanal değiştirildiğinde yeni üye yalnızca yeni kanala gider', async () => {
@@ -92,6 +92,8 @@ test('yetkili deneme komutu tek mesajı kayıtlı kanala kendi adıyla gönderir
   f.replies.length = 0;
   await welcome.test(f.interaction);
   assert.equal(f.sent.length, 1);
+  assert.equal(f.sent[0].content, undefined);
+  assert.deepEqual(f.sent[0].allowedMentions, { parse: [] });
   assert.match(f.sent[0].embeds[0].toJSON().description, /^# Hoş Geldin, <@555555555555555555>!/);
   assert.equal(f.replies[0], 'Deneme mesajı gönderildi.');
 });

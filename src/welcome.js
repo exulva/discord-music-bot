@@ -75,10 +75,9 @@ async function send(member) {
     return match ? `<${match.animated ? 'a' : ''}:${match.name}:${match.id}>` : fallback;
   };
   return channel.send({
-    content: `<@${member.id}>`,
     embeds: [new EmbedBuilder().setColor(0xff69b4)
-      .setDescription(`# Hoş Geldin, <@${member.id}>!\n\n${emoji('ayıck', '🧸')} Meisfur sunucusuna hoş geldin!\n\n${emoji('mutlu_meis', '😊')} Aramıza katıldığın için mutluyuz. Kurallara göz atmayı ve kendini tanıtmayı unutma.\n\n**Seninle burada güzel anılar biriktirmek dileğiyle.**\n\nÜye sayımız: ${member.guild.memberCount}`)],
-    allowedMentions: { parse: [], users: [member.id] },
+      .setDescription(`# Hoş Geldin, <@${member.id}>!\n\n${emoji('ayick', '🧸')} Meisfur sunucusuna hoş geldin!\n\n${emoji('mutlu_meis', '😊')} Aramıza katıldığın için mutluyuz. Kurallara göz atmayı ve kendini tanıtmayı unutma.\n\n**Seninle burada güzel anılar biriktirmek dileğiyle.**\n\nÜye sayımız: ${member.guild.memberCount}`)],
+    allowedMentions: { parse: [] },
   });
 }
 
