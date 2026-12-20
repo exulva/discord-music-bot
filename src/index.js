@@ -92,6 +92,7 @@ async function handleInteraction(interaction) {
       else if (interaction.commandName === ticket.data.name) await ticket.execute(interaction);
       else if (interaction.commandName === lock.data.name) await lock.execute(interaction);
       else if (interaction.commandName === welcome.data.name) await welcome.execute(interaction, capabilities.members);
+      else if (interaction.commandName === welcome.testData.name) await welcome.test(interaction);
       else if (interaction.commandName === 'çekiliş') await giveaways.create(interaction);
     } else if (interaction.isStringSelectMenu() && interaction.customId.startsWith(ticket.PANEL_PREFIX)) {
       await ticket.open(interaction);

@@ -9,6 +9,11 @@ const data = new SlashCommandBuilder()
   .setDefaultMemberPermissions(P.ManageGuild)
   .addChannelOption(option => option.setName('kanal').setDescription('Hoş geldin kanalı')
     .setRequired(true).addChannelTypes(ChannelType.GuildText));
+const testData = new SlashCommandBuilder()
+  .setName('hosgeldin-test')
+  .setDescription('Ayarlı kanala bir hoş geldin deneme mesajı gönderir.')
+  .setDMPermission(false)
+  .setDefaultMemberPermissions(P.ManageGuild);
 
 function serialize(guildId, task) {
   const previous = queues.get(guildId) || Promise.resolve();
@@ -74,4 +79,18 @@ async function send(member) {
     allowedMentions: { parse: [], users: [member.id] },
   });
 }
-module.exports = { data, execute, send };
+
+async function test(interaction) {
+  if (!interaction.inGuild() || !interaction.memberPermissions?.has(P.ManageGuild)) {
+    return interaction.reply({ content: 'Bu komut için Sunucuyu Yönet yetkisi gerekir.', flags: MessageFlags.Ephemeral });
+  }
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  try {
+    const message = await send({ guild: interaction.guild, id: interaction.user.id });
+    return interaction.editReply(message ? 'Deneme mesajı gönderildi.' : 'Hoş geldin kanalı bulunamadı; /hosgeldin-kur ile ayarla.');
+  } catch (error) {
+    console.error('Hoş geldin deneme mesajı gönderilemedi:', error.code ?? error.message);
+    return interaction.editReply('Deneme mesajı gönderilemedi. Botun kanal izinlerini kontrol et.');
+  }
+}
+module.exports = { data, testData, execute, send, test };

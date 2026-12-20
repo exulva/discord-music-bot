@@ -25,6 +25,7 @@ function fixture() {
     },
   };
   const interaction = { guild, inGuild: () => true, memberPermissions: new PermissionsBitField(P.ManageGuild),
+    user: { id: '555555555555555555' },
     options: { getChannel: () => target }, reply: async value => replies.push(value),
     deferReply: async () => {}, editReply: async value => replies.push(value) };
   return { guild, interaction, target, sent, replies, channels };
@@ -80,4 +81,25 @@ test('ayar yoksa üye katıldığında mesaj gönderilmez', async () => {
   const f = fixture();
   await welcome.send({ guild: f.guild, id: '555555555555555555' });
   assert.equal(f.sent.length, 0);
+});
+
+test('yetkili deneme komutu tek mesajı kayıtlı kanala kendi adıyla gönderir', async () => {
+  const f = fixture();
+  await welcome.execute(f.interaction);
+  f.replies.length = 0;
+  await welcome.test(f.interaction);
+  assert.equal(f.sent.length, 1);
+  assert.match(f.sent[0].content, /^# Hoş Geldin, <@555555555555555555>!/);
+  assert.equal(f.replies[0], 'Deneme mesajı gönderildi.');
+});
+
+test('deneme yetkisizse veya kanal ayarlı değilse mesaj gönderilmez', async () => {
+  const f = fixture();
+  f.interaction.memberPermissions = new PermissionsBitField();
+  await welcome.test(f.interaction);
+  assert.equal(f.sent.length, 0);
+  f.interaction.memberPermissions = new PermissionsBitField(P.ManageGuild);
+  await welcome.test(f.interaction);
+  assert.equal(f.sent.length, 0);
+  assert.match(f.replies[1], /kanalı bulunamadı/);
 });
