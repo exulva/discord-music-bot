@@ -102,7 +102,13 @@ Duyurular hareketli megafon emojili başlık, ayraçlar, mesaj ve gönderen kiş
 
 `/duyuru`, `/destek-paneli`, `/çekiliş`, `/lock` ve `/hosgeldin-kur` kullanılabilir.
 
-`/hosgeldin-kur kanal:#kanal` yeni üyeler için hoş geldin kanalını ayarlar. Botun Kanalları Yönet yetkisi, seçilen kanalda görüntüleme ve mesaj gönderme izni gerekir. [Discord Developer Portal](https://discord.com/developers/applications/1581668578329886834/bot) üzerinden **Server Members Intent** açılmalı ve bot yeniden başlatılmalıdır. Ayar, yöneticilerin görebileceği `lux-hosgeldin-ayar` adlı özel kanalda saklanır. `ayıcık` ve `mutlu_meis` emojileri bulunamazsa 🧸 ve 😊 kullanılır.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a760b57be38c732c6c55a86c507cf3cb666e7e31933aa1c0ea3439482eefa97f -->
+
+`/hosgeldin-kur kanal:#kanal` yeni üyeler için hoş geldin kanalını ayarlar. Botun Kanalları Yönet yetkisi, seçilen kanalda görüntüleme, mesaj gönderme ve bağlantı yerleştirme izni gerekir. [Discord Developer Portal](https://discord.com/developers/applications/1581668578329886834/bot) üzerinden **Server Members Intent** açılmalı ve bot yeniden başlatılmalıdır. Ayar, yöneticilerin görebileceği `lux-hosgeldin-ayar` adlı özel kanalda saklanır. `ayıck` ve `mutlu_meis` emojileri bulunamazsa 🧸 ve 😊 kullanılır.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 GitHub Actions çalıştırması iki ardışık işte toplam yaklaşık 9 saat sürer; işler arasında bot kısa süre kapalı kalabilir.
 

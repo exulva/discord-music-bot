@@ -1,4 +1,4 @@
-const { ChannelType, MessageFlags, PermissionFlagsBits: P, SlashCommandBuilder } = require('discord.js');
+const { ChannelType, EmbedBuilder, MessageFlags, PermissionFlagsBits: P, SlashCommandBuilder } = require('discord.js');
 
 const PREFIX = 'lux-welcome:v1:';
 const queues = new Map();
@@ -38,8 +38,8 @@ async function execute(interaction, membersEnabled = true) {
     const target = await interaction.guild.channels.fetch(interaction.options.getChannel('kanal', true).id);
     const bot = await interaction.guild.members.fetchMe();
     if (!target || target.type !== ChannelType.GuildText ||
-        !target.permissionsFor(bot)?.has([P.ViewChannel, P.SendMessages])) {
-      return interaction.editReply('Botun seçilen kanalı görme ve mesaj gönderme yetkisi olmalı.');
+        !target.permissionsFor(bot)?.has([P.ViewChannel, P.SendMessages, P.EmbedLinks])) {
+      return interaction.editReply('Botun seçilen kanalı görme, mesaj gönderme ve bağlantı yerleştirme yetkisi olmalı.');
     }
     await serialize(interaction.guild.id, async () => {
       const existing = await storage(interaction.guild);
@@ -75,7 +75,9 @@ async function send(member) {
     return match ? `<${match.animated ? 'a' : ''}:${match.name}:${match.id}>` : fallback;
   };
   return channel.send({
-    content: `# Hoş Geldin, <@${member.id}>!\n\n${emoji('ayıcık', '🧸')} Meisfur sunucusuna hoş geldin!\n\n${emoji('mutlu_meis', '😊')} Aramıza katıldığın için mutluyuz. Kurallara göz atmayı ve kendini tanıtmayı unutma.\n\n**Seninle burada güzel anılar biriktirmek dileğiyle.**\n\nÜye sayımız: ${member.guild.memberCount}`,
+    content: `<@${member.id}>`,
+    embeds: [new EmbedBuilder().setColor(0xff69b4)
+      .setDescription(`# Hoş Geldin, <@${member.id}>!\n\n${emoji('ayıck', '🧸')} Meisfur sunucusuna hoş geldin!\n\n${emoji('mutlu_meis', '😊')} Aramıza katıldığın için mutluyuz. Kurallara göz atmayı ve kendini tanıtmayı unutma.\n\n**Seninle burada güzel anılar biriktirmek dileğiyle.**\n\nÜye sayımız: ${member.guild.memberCount}`)],
     allowedMentions: { parse: [], users: [member.id] },
   });
 }

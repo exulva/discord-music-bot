@@ -6,7 +6,7 @@ const welcome = require('../src/welcome');
 function fixture() {
   const channels = new Collection();
   const target = { id: '222222222222222222', type: ChannelType.GuildText,
-    permissionsFor: () => new PermissionsBitField([P.ViewChannel, P.SendMessages]),
+    permissionsFor: () => new PermissionsBitField([P.ViewChannel, P.SendMessages, P.EmbedLinks]),
     send: async message => sent.push(message) };
   const sent = [], replies = [];
   channels.set(target.id, target);
@@ -38,11 +38,13 @@ test('yetkili kanal seçer, kayıt yeniden başlatmadan sonra okunur ve yeni üy
   const setting = f.channels.get('444444444444444444');
   assert.equal(setting.permissionOverwrites[0].deny[0], P.ViewChannel);
   f.guild.emojis.fetch = async () => new Collection([
-    ['1', { id: '123456789012345678', name: 'ayıcık', animated: false, available: true }],
+    ['1', { id: '123456789012345678', name: 'ayıck', animated: false, available: true }],
     ['2', { id: '123456789012345679', name: 'mutlu_meis', animated: true, available: true }],
+    ['3', { id: '123456789012345680', name: 'ayıcık', animated: false, available: true }],
   ]);
   await welcome.send({ guild: f.guild, id: '555555555555555555' });
-  assert.equal(f.sent[0].content, '# Hoş Geldin, <@555555555555555555>!\n\n<:ayıcık:123456789012345678> Meisfur sunucusuna hoş geldin!\n\n<a:mutlu_meis:123456789012345679> Aramıza katıldığın için mutluyuz. Kurallara göz atmayı ve kendini tanıtmayı unutma.\n\n**Seninle burada güzel anılar biriktirmek dileğiyle.**\n\nÜye sayımız: 42');
+  assert.equal(f.sent[0].content, '<@555555555555555555>');
+  assert.equal(f.sent[0].embeds[0].toJSON().description, '# Hoş Geldin, <@555555555555555555>!\n\n<:ayıck:123456789012345678> Meisfur sunucusuna hoş geldin!\n\n<a:mutlu_meis:123456789012345679> Aramıza katıldığın için mutluyuz. Kurallara göz atmayı ve kendini tanıtmayı unutma.\n\n**Seninle burada güzel anılar biriktirmek dileğiyle.**\n\nÜye sayımız: 42');
   assert.deepEqual(f.sent[0].allowedMentions, { parse: [], users: ['555555555555555555'] });
 });
 
@@ -63,9 +65,10 @@ test('yetkisiz kişi veya erişilemeyen kanal ayarları değiştiremez', async (
   await welcome.execute(f.interaction);
   assert.equal(f.channels.size, 1);
   f.interaction.memberPermissions = new PermissionsBitField(P.ManageGuild);
-  f.target.permissionsFor = () => new PermissionsBitField();
+  f.target.permissionsFor = () => new PermissionsBitField([P.ViewChannel, P.SendMessages]);
   await welcome.execute(f.interaction);
   assert.equal(f.channels.size, 1);
+  assert.match(f.replies[1], /bağlantı yerleştirme/);
 });
 
 test('emoji eksikse yedek emoji kullanılır, kapalı intent hakkında yönetici bilgilendirilir', async () => {
@@ -73,8 +76,8 @@ test('emoji eksikse yedek emoji kullanılır, kapalı intent hakkında yönetici
   await welcome.execute(f.interaction, false);
   assert.match(f.replies[0], /Server Members Intent/);
   await welcome.send({ guild: f.guild, id: '555555555555555555' });
-  assert.match(f.sent[0].content, /🧸 Meisfur/);
-  assert.match(f.sent[0].content, /😊 Aramıza/);
+  assert.match(f.sent[0].embeds[0].toJSON().description, /🧸 Meisfur/);
+  assert.match(f.sent[0].embeds[0].toJSON().description, /😊 Aramıza/);
 });
 
 test('ayar yoksa üye katıldığında mesaj gönderilmez', async () => {
@@ -89,7 +92,7 @@ test('yetkili deneme komutu tek mesajı kayıtlı kanala kendi adıyla gönderir
   f.replies.length = 0;
   await welcome.test(f.interaction);
   assert.equal(f.sent.length, 1);
-  assert.match(f.sent[0].content, /^# Hoş Geldin, <@555555555555555555>!/);
+  assert.match(f.sent[0].embeds[0].toJSON().description, /^# Hoş Geldin, <@555555555555555555>!/);
   assert.equal(f.replies[0], 'Deneme mesajı gönderildi.');
 });
 
