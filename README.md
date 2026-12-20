@@ -96,7 +96,17 @@ Duyurular hareketli megafon emojili başlık, ayraçlar, mesaj ve gönderen kiş
 
 <!-- coderabbit-ai-generated-section:v1:9d5b80f6b611ea624c332545bf63ace3007b61be943ac6a83c8c1ce2b6a10857 -->
 
-`/duyuru`, `/destek-paneli`, `/çekiliş` ve `/lock` kullanılabilir.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0fe500767e43672c32c5c22e0701f186b996d0f684ef96767f767946241eb240 -->
+
+`/duyuru`, `/destek-paneli`, `/çekiliş`, `/lock` ve `/hosgeldin-kur` kullanılabilir.
+
+`/hosgeldin-kur kanal:#kanal` yeni üyeler için hoş geldin kanalını ayarlar. Botun Kanalları Yönet yetkisi, seçilen kanalda görüntüleme ve mesaj gönderme izni gerekir. [Discord Developer Portal](https://discord.com/developers/applications/1581668578329886834/bot) üzerinden **Server Members Intent** açılmalı ve bot yeniden başlatılmalıdır. Ayar, yöneticilerin görebileceği `lux-hosgeldin-ayar` adlı özel kanalda saklanır. `ayıcık` ve `mutlu_meis` emojileri bulunamazsa 🧸 ve 😊 kullanılır.
+
+GitHub Actions çalıştırması iki ardışık işte toplam yaklaşık 9 saat sürer; işler arasında bot kısa süre kapalı kalabilir.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 `/lock` bulunduğunuz metin veya duyuru kanalında yazmayı ve başlıklara mesaj göndermeyi yönetimle sınırlar. Komutu `♡ administrator` (Kanalları Yönet ve Rolleri Yönet izinleriyle) ve Discord yöneticileri kullanabilir. Botun da bu iki izne ihtiyacı vardır. Kilit kanalın görünürlüğünü değiştirmez. `.meisfur` yeniden çalıştırıldığında kurulum kapsamındaki kanalların izinleri sıfırlanır.
 

@@ -19,6 +19,7 @@ async function fixture({ content = true, failDetection = false, ensureRules } = 
     './ticket': { data: { name: 'destek-paneli' }, claim: async () => calls.push('ticket-claim'), execute: async () => calls.push('ticket') },
     './moderation': { ensureRules: ensureRules ?? (async (guild, botId) => calls.push(['moderation', guild.id, botId])) },
     './lock': { data: { name: 'lock' }, execute: async () => calls.push('lock') },
+    './welcome': { data: { name: 'hosgeldin-kur' }, execute: async () => calls.push('hosgeldin-kur'), send: async () => calls.push('welcome') },
     './meisfur': { handle: async () => calls.push('meisfur') },
     './message-content': {
       detect: async () => { if (failDetection) throw new Error('unavailable'); return { content, intents: content ? [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] : [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] }; },
@@ -41,10 +42,11 @@ test('başlangıçta ve yeni sunucuda filtreler kurulur; çekiliş, duyuru ve de
   f.client.emit(Events.GuildCreate, { id: 'new' });
   f.client.emit(Events.GuildRoleUpdate, { guild: { id: 'updated' } });
   f.client.emit(Events.MessageCreate, {});
-  for (const commandName of ['duyuru', 'destek-paneli', 'çekiliş', 'lock']) f.client.emit(Events.InteractionCreate, { isChatInputCommand: () => true, commandName });
+  f.client.emit(Events.GuildMemberAdd, {});
+  for (const commandName of ['duyuru', 'destek-paneli', 'çekiliş', 'lock', 'hosgeldin-kur']) f.client.emit(Events.InteractionCreate, { isChatInputCommand: () => true, commandName });
   await new Promise(resolve => setImmediate(resolve));
   for (const id of ['existing', 'new', 'updated']) assert.ok(f.calls.some(call => Array.isArray(call) && call[0] === 'moderation' && call[1] === id && call[2] === 'bot'));
-  for (const expected of ['recover', 'ticket-claim', 'meisfur', 'duyuru', 'ticket', 'giveaway', 'lock']) assert.ok(f.calls.includes(expected), expected);
+  for (const expected of ['recover', 'ticket-claim', 'meisfur', 'duyuru', 'ticket', 'giveaway', 'lock', 'welcome', 'hosgeldin-kur']) assert.ok(f.calls.includes(expected), expected);
   assert.equal(f.client.handlers.has(Events.MessageDelete), false);
 });
 

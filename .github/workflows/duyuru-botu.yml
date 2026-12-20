@@ -17,6 +17,10 @@ jobs:
   bot:
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    strategy:
+      max-parallel: 1
+      matrix:
+        minutes: [350, 190]
     steps:
       - name: Kodu al
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -36,7 +40,7 @@ jobs:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
         run: |
           status=0
-          timeout --signal=TERM --kill-after=15s 350m node src/index.js || status=$?
+          timeout --signal=TERM --kill-after=15s ${{ matrix.minutes }}m node src/index.js || status=$?
           if [ "$status" -eq 124 ]; then
             echo "GitHub Actions çalışma süresi dolduğu için bot durduruldu."
             exit 0
