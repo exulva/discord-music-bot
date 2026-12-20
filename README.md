@@ -100,7 +100,15 @@ Duyurular hareketli megafon emojili başlık, ayraçlar, mesaj ve gönderen kiş
 
 <!-- coderabbit-ai-generated-section:v1:0fe500767e43672c32c5c22e0701f186b996d0f684ef96767f767946241eb240 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:741c56c771a7c42f10138d5770b0454bc40c04e5b7fdc3c486bd7a564447e054 -->
+
 `/duyuru`, `/destek-paneli`, `/çekiliş`, `/lock` ve `/hosgeldin-kur` kullanılabilir.
+
+Bot, sunucuda `sa`, `selam`, `selamün aleyküm` veya `selamun aleykum` mesajına `as` yanıtı verir. Bunun için Discord Developer Portal’da **Message Content Intent** açık olmalıdır.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 

@@ -15,7 +15,7 @@ async function deployCommands({ token, clientId, guildId }, rest) {
   const route = guildId
     ? Routes.applicationGuildCommands(applicationId, guildId)
     : Routes.applicationCommands(applicationId);
-  const body = [duyuru.data, ticket.data, giveaway.data, lock.data, welcome.data, welcome.testData].map(command => {
+  const body = [duyuru.data, ticket.data, giveaway.data, lock.data, welcome.data].map(command => {
     const data = command.toJSON();
     if (guildId) delete data.contexts;
     return data;

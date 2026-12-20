@@ -4,6 +4,7 @@ const duyuru = require('./duyuru');
 const ticket = require('./ticket');
 const lock = require('./lock');
 const welcome = require('./welcome');
+const greetings = require('./greetings');
 const moderation = require('./moderation');
 const meisfur = require('./meisfur');
 const messageContent = require('./message-content');
@@ -22,7 +23,7 @@ catch (error) {
   console.warn('Mesaj içeriği izni okunamadı:', error.code ?? error.message);
   capabilities = messageContent.intentsFromFlags();
 }
-if (!capabilities.content) console.warn('.meisfur için Developer Portal üzerinde Message Content Intent açılmalı.');
+if (!capabilities.content) console.warn('.meisfur ve selam cevabı için Developer Portal üzerinde Message Content Intent açılmalı.');
 if (!capabilities.members) console.warn('Hoş geldin için Developer Portal üzerinde Server Members Intent açılmalı.');
 const client = new Client({ intents: capabilities.intents, partials: [Partials.Message, Partials.Channel] });
 const activeTasks = new Set();
@@ -69,6 +70,7 @@ for (const event of [Events.GuildRoleCreate, Events.GuildRoleUpdate, Events.Guil
 client.on(Events.MessageCreate, message => {
   if (!lifecycle.isStopping()) {
     track(handleMessage(message));
+    track(greetings.respond(message).catch(error => console.error('Selam cevabı gönderilemedi:', error.code ?? error.message)));
     track(meisfur.handle(message).catch(error => console.error('Meisfur komutu işlenemedi:', error.code ?? error.message)));
   }
 });
@@ -92,7 +94,6 @@ async function handleInteraction(interaction) {
       else if (interaction.commandName === ticket.data.name) await ticket.execute(interaction);
       else if (interaction.commandName === lock.data.name) await lock.execute(interaction);
       else if (interaction.commandName === welcome.data.name) await welcome.execute(interaction, capabilities.members);
-      else if (interaction.commandName === welcome.testData.name) await welcome.test(interaction);
       else if (interaction.commandName === 'çekiliş') await giveaways.create(interaction);
     } else if (interaction.isStringSelectMenu() && interaction.customId.startsWith(ticket.PANEL_PREFIX)) {
       await ticket.open(interaction);
