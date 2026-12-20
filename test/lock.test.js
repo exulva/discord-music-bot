@@ -15,7 +15,7 @@ function fixture() {
     permissionOverwrites: { cache, set: async entries => writes.push(entries) },
   };
   const interaction = {
-    channel, guild: { roles: { cache: roles } }, inCachedGuild: () => true,
+    channel, guild: { roles: { cache: roles }, emojis: { fetch: async () => new Collection() } }, inCachedGuild: () => true,
     member: { roles: { cache: roles.clone() } }, memberPermissions: admin.permissions,
     appPermissions: new PermissionsBitField(P.Administrator), client: { user: { id: 'bot' } }, user: { id: 'actor' },
     reply: async value => replies.push(value), deferReply: async () => {}, editReply: async value => replies.push(value),
@@ -40,6 +40,26 @@ test('kilit kişi ve rol istisnalarını kapatır, görünürlüğü ve dosya iz
   assert.ok(byId('admin').allow & P.SendMessages);
   assert.equal(byId('admin').allow & P.ViewChannel, 0n);
   assert.match(replies[0].embeds[0].toJSON().title, /kilitlendi/);
+});
+
+test('sunucunun lock emojisi kullanılır; bulunamazsa veya alınamazsa yedek simge gösterilir', async () => {
+  for (const [items, expected] of [
+    [new Collection([['1', { id: '123456789012345678', name: 'lock', animated: false }]]), '<:lock:123456789012345678>'],
+    [new Collection([['1', { id: '123456789012345678', name: 'lock', animated: true }]]), '<a:lock:123456789012345678>'],
+    [new Collection([['1', { id: '123456789012345678', name: 'lock', available: false }]]), '🔒'],
+    [new Collection(), '🔒'],
+  ]) {
+    const f = fixture();
+    f.interaction.guild.emojis.fetch = async () => items;
+    await execute(f.interaction);
+    assert.equal(f.writes.length, 1);
+    assert.equal(f.replies[0].embeds[0].toJSON().title, `${expected} Kanal kilitlendi`);
+  }
+  const f = fixture();
+  f.interaction.guild.emojis.fetch = async () => { throw new Error('Erişim yok'); };
+  await execute(f.interaction);
+  assert.equal(f.writes.length, 1);
+  assert.equal(f.replies[0].embeds[0].toJSON().title, '🔒 Kanal kilitlendi');
 });
 
 test('rolü olmayan kanal yöneticisi kilitleyemez, Discord yöneticisi kilitleyebilir', async () => {

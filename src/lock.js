@@ -56,8 +56,15 @@ async function execute(interaction) {
     console.error('Kanal kilidi hatası:', err.code ?? err.message);
     return interaction.editReply('Kanal kilitlenemedi. Botun kanal izinlerini ve rol sırasını kontrol et.');
   }
+  let emoji = '🔒';
+  try {
+    const match = (await interaction.guild.emojis.fetch()).find(item => item.name === 'lock' && item.available !== false);
+    if (match) emoji = `<${match.animated ? 'a' : ''}:${match.name}:${match.id}>`;
+  } catch (err) {
+    console.warn('Kilit emojisi alınamadı:', err.code ?? err.message);
+  }
   return interaction.editReply({ embeds: [new EmbedBuilder()
-    .setTitle('🔒 Kanal kilitlendi')
+    .setTitle(`${emoji} Kanal kilitlendi`)
     .setDescription(role ? 'Bu kanalda yalnızca **♡ administrator** ve üstü yazabilir.' : 'Bu kanalda yalnızca Discord yöneticileri yazabilir.')
     .setColor(0xff69b4).setFooter({ text: 'Lux Technologies' }).setTimestamp()] });
 }
