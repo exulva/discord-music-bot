@@ -5,6 +5,7 @@ const ticket = require('./ticket');
 const lock = require('./lock');
 const welcome = require('./welcome');
 const greetings = require('./greetings');
+const { data: notificationsData, messageData: notificationsMessageData, Notifications, BUTTON: NOTIFICATIONS_BUTTON } = require('./notifications');
 const moderation = require('./moderation');
 const meisfur = require('./meisfur');
 const messageContent = require('./message-content');
@@ -23,12 +24,13 @@ catch (error) {
   console.warn('Mesaj içeriği izni okunamadı:', error.code ?? error.message);
   capabilities = messageContent.intentsFromFlags();
 }
-if (!capabilities.content) console.warn('.meisfur ve selam cevabı için Developer Portal üzerinde Message Content Intent açılmalı.');
+if (!capabilities.content) console.warn('.meisfur, selam cevabı ve OwO hatırlatması için Message Content Intent açılmalı.');
 if (!capabilities.members) console.warn('Hoş geldin için Developer Portal üzerinde Server Members Intent açılmalı.');
 const client = new Client({ intents: capabilities.intents, partials: [Partials.Message, Partials.Channel] });
 const activeTasks = new Set();
 const moderationTasks = new Map();
 const giveaways = new Giveaways(client, { track });
+const notifications = new Notifications(client, { track });
 const lifecycle = installShutdown({ client, activeTasks });
 
 function track(work) {
@@ -70,6 +72,7 @@ for (const event of [Events.GuildRoleCreate, Events.GuildRoleUpdate, Events.Guil
 client.on(Events.MessageCreate, message => {
   if (!lifecycle.isStopping()) {
     track(handleMessage(message));
+    track(notifications.onMessage(message).catch(error => console.error('OwO mesajı işlenemedi:', error.code ?? error.message)));
     track(greetings.respond(message).catch(error => console.error('Selam cevabı gönderilemedi:', error.code ?? error.message)));
     track(meisfur.handle(message).catch(error => console.error('Meisfur komutu işlenemedi:', error.code ?? error.message)));
   }
@@ -94,6 +97,8 @@ async function handleInteraction(interaction) {
       else if (interaction.commandName === ticket.data.name) await ticket.execute(interaction);
       else if (interaction.commandName === lock.data.name) await lock.execute(interaction);
       else if (interaction.commandName === welcome.data.name) await welcome.execute(interaction, capabilities.members);
+      else if (interaction.commandName === notificationsData.name) await notifications.execute(interaction);
+      else if (interaction.commandName === notificationsMessageData.name) await notifications.configureMessage(interaction);
       else if (interaction.commandName === 'çekiliş') await giveaways.create(interaction);
     } else if (interaction.isStringSelectMenu() && interaction.customId.startsWith(ticket.PANEL_PREFIX)) {
       await ticket.open(interaction);
@@ -101,6 +106,8 @@ async function handleInteraction(interaction) {
       await ticket.submit(interaction);
     } else if (interaction.isUserSelectMenu() && [ticket.ADD_MEMBER_ID, ticket.REMOVE_MEMBER_ID].includes(interaction.customId)) {
       await ticket.changeMember(interaction);
+    } else if (interaction.isButton() && interaction.customId.startsWith(NOTIFICATIONS_BUTTON)) {
+      await notifications.toggle(interaction);
     } else if (interaction.isButton() && interaction.customId.startsWith(JOIN_PREFIX)) {
       await giveaways.join(interaction);
     } else if (interaction.isButton() && interaction.customId === ticket.MEMBERS_ID) {

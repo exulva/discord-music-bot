@@ -106,7 +106,25 @@ Duyurular hareketli megafon emojili başlık, ayraçlar, mesaj ve gönderen kiş
 
 `/duyuru`, `/destek-paneli`, `/çekiliş`, `/lock` ve `/hosgeldin-kur` kullanılabilir.
 
-Bot, sunucuda `sa`, `selam`, `selamün aleyküm` veya `selamun aleykum` mesajına `as` yanıtı verir. Bunun için Discord Developer Portal’da **Message Content Intent** açık olmalıdır.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b9c65a75c1da1b65a1a3e61ebd8beb6b3d2ad065744b298587a132af236cefd9 -->
+
+Bot, sunucuda `sa`, `selam`, `selamün aleyküm` veya `selamun aleykum` mesajına `as` yanıtı verir.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ac8e05751a299ca8272b8be637bdd535493267899c5ffe5fa0bd1bd613c9249e -->
+
+`/notications-panel` ile her üye kendi OwO hatırlatmasını açıp kapatabilir; ping ve mesajı yanıtlama seçenekleri kişiseldir. `owo hunt`, `owo h`, `owo battle`, `owo b` ve aynı `uwu` biçimlerinden 10 saniye sonra kanala hatırlatma gönderilir. Botun kanalda mesaj gönderebilmesi gerekir.
+
+Yöneticiler `/notications-mesaj` komutunda Hunt veya Battle seçip mesajı değiştirebilir. Mesajda bir kez `{user}` yer almalı; `{emoji}` rastgele bir Unicode emoji eklemek için isteğe bağlıdır. Mesaj alanı boş bırakılırsa seçilen tür varsayılana döner. Kişi ping ayarını kapattıysa `{user}` bildirim oluşturmaz.
+
+Ayarlar, botun Kanalları Yönet izniyle oluşturduğu ve yöneticilerin görebileceği `lux-owo-bildirim-kayit` kanalında saklanır. Bot yeniden başladığında ayarlar korunur; bekleyen 10 saniyelik bildirimler yeniden başlatmada kaybolur. Selam yanıtı ve OwO hatırlatması için Discord Developer Portal’da **Message Content Intent** açık olmalıdır.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -124,7 +142,13 @@ Bot, sunucuda `sa`, `selam`, `selamün aleyküm` veya `selamun aleykum` mesajın
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-GitHub Actions çalıştırması iki ardışık işte toplam yaklaşık 9 saat sürer; işler arasında bot kısa süre kapalı kalabilir.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4ee6bdb91b4dfe6465f6322124198f402419b87d563ea818063b0b1f49d2abf5 -->
+
+GitHub Actions çalıştırması beş işte toplam 24 saatlik bot çalışma süresi hedefler. İşler arasında yeniden başlama ve kuyruk beklemesi nedeniyle bot kısa süre kapalı kalabilir; süre ve kesintisiz çalışma garanti edilmez.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -19,8 +19,19 @@ jobs:
     timeout-minutes: 360
     strategy:
       max-parallel: 1
+      fail-fast: false
       matrix:
-        minutes: [350, 190]
+        include:
+          - slot: 1
+            minutes: 350
+          - slot: 2
+            minutes: 350
+          - slot: 3
+            minutes: 350
+          - slot: 4
+            minutes: 350
+          - slot: 5
+            minutes: 40
     steps:
       - name: Kodu al
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

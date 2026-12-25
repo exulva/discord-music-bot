@@ -21,6 +21,12 @@ async function fixture({ content = true, failDetection = false, ensureRules } = 
     './lock': { data: { name: 'lock' }, execute: async () => calls.push('lock') },
     './welcome': { data: { name: 'hosgeldin-kur' }, execute: async () => calls.push('hosgeldin-kur'), send: async () => calls.push('welcome') },
     './greetings': { respond: async () => calls.push('greetings') },
+    './notifications': { data: { name: 'notications-panel' }, messageData: { name: 'notications-mesaj' }, BUTTON: 'owo:', Notifications: class {
+      async onMessage() { calls.push('owo-message'); }
+      async execute() { calls.push('owo-panel'); }
+      async configureMessage() { calls.push('owo-configure'); }
+      async toggle() { calls.push('owo-toggle'); }
+    } },
     './meisfur': { handle: async () => calls.push('meisfur') },
     './message-content': {
       detect: async () => { if (failDetection) throw new Error('unavailable'); return { content, intents: content ? [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] : [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] }; },
@@ -44,10 +50,11 @@ test('başlangıçta ve yeni sunucuda filtreler kurulur; çekiliş, duyuru ve de
   f.client.emit(Events.GuildRoleUpdate, { guild: { id: 'updated' } });
   f.client.emit(Events.MessageCreate, {});
   f.client.emit(Events.GuildMemberAdd, {});
-  for (const commandName of ['duyuru', 'destek-paneli', 'çekiliş', 'lock', 'hosgeldin-kur']) f.client.emit(Events.InteractionCreate, { isChatInputCommand: () => true, commandName });
+  for (const commandName of ['duyuru', 'destek-paneli', 'çekiliş', 'lock', 'hosgeldin-kur', 'notications-panel', 'notications-mesaj']) f.client.emit(Events.InteractionCreate, { isChatInputCommand: () => true, commandName });
+  f.client.emit(Events.InteractionCreate, { isChatInputCommand: () => false, isStringSelectMenu: () => false, isModalSubmit: () => false, isUserSelectMenu: () => false, isButton: () => true, customId: 'owo:enabled' });
   await new Promise(resolve => setImmediate(resolve));
   for (const id of ['existing', 'new', 'updated']) assert.ok(f.calls.some(call => Array.isArray(call) && call[0] === 'moderation' && call[1] === id && call[2] === 'bot'));
-  for (const expected of ['recover', 'ticket-claim', 'meisfur', 'duyuru', 'ticket', 'giveaway', 'lock', 'welcome', 'hosgeldin-kur', 'greetings']) assert.ok(f.calls.includes(expected), expected);
+  for (const expected of ['recover', 'ticket-claim', 'meisfur', 'duyuru', 'ticket', 'giveaway', 'lock', 'welcome', 'hosgeldin-kur', 'greetings', 'owo-message', 'owo-panel', 'owo-toggle', 'owo-configure']) assert.ok(f.calls.includes(expected), expected);
   assert.equal(f.client.handlers.has(Events.MessageDelete), false);
 });
 
